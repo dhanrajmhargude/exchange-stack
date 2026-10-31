@@ -6,4 +6,4 @@ export const marketRouter = Router();
 
 marketRouter.use(authMiddleware);
 
-marketRouter.post("/depth" , getDepth);
+marketRouter.post("/:symbol" , getDepth);

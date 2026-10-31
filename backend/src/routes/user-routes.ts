@@ -6,4 +6,4 @@ export const userRouter = Router();
 
 userRouter.use(authMiddleware);
 
-userRouter.post("/balance");
+userRouter.post("/balance",getBalance , );

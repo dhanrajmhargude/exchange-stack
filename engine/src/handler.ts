@@ -12,6 +12,7 @@ export function handleEngineRequest(request:EngineRequest): unknown {
         case "cancel_order":
         case "get_depth":
         case "get_order":
-        case "get_user_balance":       
+        case "get_user_balance":
+            throw new Error(`TODO(student): ${request.type} handler not implemented`);  
     }
 }

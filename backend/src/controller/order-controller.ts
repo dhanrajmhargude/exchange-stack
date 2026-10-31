@@ -15,7 +15,7 @@ export async function createOrder(req : Request , res : Response):Promise<void> 
             userId : req.userId ,
             ...parsed.data
         });
-        res.status(201).json(result);
+        res.status(200).json(result);
     }catch(err){
         res.status(502).json({error:(err as Error).message});
     }
