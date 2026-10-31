@@ -4,10 +4,13 @@ export type EngineRequestType =
 | "get_order"
 | "get_depth"
 | "get_user_balance"
+| "deposit"
+
+export type EngineRequestData = createOrderRequest | cancelOrderRequest | getOrderRequest | getDepthRequest | getUserBalanceRequest | depositRequest;
 
 export interface EngineRequest <T = unknown > {
-    type:EngineRequestType ;
-    data : T ;
+    type : EngineRequestType ;
+    data : EngineRequestData ;
     correlationId: string;
     responseQueue: string;
 }
@@ -15,4 +18,36 @@ export interface EngineRequest <T = unknown > {
 export interface EngineResponse < T = unknown > {
     correlationId: string;
     payload : T ;
+}
+
+export type  createOrderRequest = {
+    userId: string;
+    market: string;
+    side: "buy" | "sell";
+    price: number;
+    quantity: number;
+    orderType: "limit" | "market";
+}
+
+export type cancelOrderRequest = {
+    market: string;
+    orderId: string;
+}
+
+export type getOrderRequest = {
+    orderId: string;
+}
+
+export type getDepthRequest = {
+    market: string;
+}
+
+export type getUserBalanceRequest = {
+    userId: string;
+}
+
+export type depositRequest = {
+    userId: string;
+    asset: string;
+    amount: number;
 }
