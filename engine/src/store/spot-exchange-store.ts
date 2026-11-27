@@ -138,4 +138,45 @@ class SpotExchangeStore {
       currentBalanceAmount + amount
     );
   }
+
+  private checksForCreateOrder(
+    input: Omit<
+      Order,
+      | "orderId"
+      | "filledQuantity"
+      | "fills"
+      | "status"
+      | "timestamp"
+      | "avgPrice"
+    >,
+  ): void {
+    if (!SpotExchangeStore.SPOT_MARKET.includes(input.market)) {
+      throw new Error("invalid market");
+    }
+
+    if (input.side !== "buy" && input.side !== "sell") {
+      throw new Error("invalid side");
+    }
+
+    if (
+      input.orderType !== "limit" &&
+      input.orderType !== "market"
+    ) {
+      throw new Error("invalid order type");
+    }
+
+    if (
+      !Number.isFinite(input.quantity) ||
+      input.quantity <= 0
+    ) {
+      throw new Error("quantity must be positive");
+    }
+
+    if (
+      input.orderType === "limit" &&
+      (!Number.isFinite(input.price) || input.price <= 0)
+    ) {
+      throw new Error("price must be positive for limit order");
+    }
+  }
 }
