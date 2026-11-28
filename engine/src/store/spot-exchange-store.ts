@@ -403,4 +403,55 @@ class SpotExchangeStore {
     }
     return order;
   }
+
+  cancelOrder(_market :string , orderId : string): SpotOrder {
+    const order = this.orders.get(orderId)
+    if(!order){
+      throw new Error("order now found")
+    }
+
+    if (
+      order.status === "FILLED" ||
+      order.status === "CANCELLED" ||
+      order.status === "PARTIALLY_CANCELLED"
+    ) {
+     throw new Error(`order cannot be cancelled (status: ${order.status})`);
+    }
+    
+    const side = order.side;
+    const isOrderSide = side === "buy" ? "bids" : "asks"
+    const ob  = this.spotOrderBook.get(order.market)
+    if(!ob){
+      throw new Error("market not found");
+    }
+
+    const orders = ob[isOrderSide]
+     
+    const index = orders.findIndex(
+      (o) => o.orderId === orderId
+    )
+
+    if(index === -1){
+      throw new Error("order not found in order book");
+    }
+
+    orders.splice(index, 1);
+
+    if (order.filledQuantity === 0) {
+      order.status = "CANCELLED";
+    } else {
+      order.status = "PARTIALLY_CANCELLED";
+    }
+
+    if(side === "buy"){
+      const quote = order.market.split("_")[1]!
+      const amountToUnlock = (order.quantity - order.filledQuantity) * order.price
+      this.unlock(order.userId ,quote , amountToUnlock)
+    }else{
+      const base = order.market.split("_")[0]!
+      const amountToUnlock = order.quantity - order.filledQuantity
+      this.unlock(order.userId , base , amountToUnlock)
+    }
+    return order ; 
+  }
 }
