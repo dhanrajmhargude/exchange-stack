@@ -484,4 +484,57 @@ class SpotExchangeStore {
     
     return this.getUserBalance(userId);
   }
+
+  getDepth(market:string) : Depth{
+    
+    if(!SpotExchangeStore.SPOT_MARKET.includes(market)){
+      throw new Error ("invalid markett")
+    }
+
+    const n = this.spotOrderBook.get(market)
+    
+    if(!n){
+      throw new Error("market not found")
+    }
+
+    const bidLevels = new Map < number , number>();
+
+    for(const order of n.bids){
+      const remainingQty = order.quantity - order.filledQuantity;
+
+      bidLevels.set(
+        order.price , 
+        (bidLevels.get(order.price)|| 0) + remainingQty
+      )
+    }
+    const askLevels = new Map < number , number>();
+
+    for (const order of n.asks) {
+      const remainingQty = order.quantity - order.filledQuantity;
+
+      askLevels.set(
+        order.price,
+        (askLevels.get(order.price) || 0) + remainingQty
+      );
+    }
+    
+    const finalBids = Array.from(bidLevels.entries()).map(
+      ([price , count]) => ({
+        price , 
+        count ,
+      })
+    )
+    const finalAsks = Array.from(askLevels.entries()).map(
+      ([price , count]) =>({
+        price , 
+        count ,
+      })
+    )
+    const ans = {
+      bids: finalBids,
+      asks: finalAsks
+    };
+
+    return ans;
+  }
 }
