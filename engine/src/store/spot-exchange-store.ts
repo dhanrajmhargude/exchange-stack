@@ -454,4 +454,34 @@ class SpotExchangeStore {
     }
     return order ; 
   }
+  getOrder(orderId : string) : unknown{
+    const getTheOrder = this.orders.get(orderId)
+
+    if(!getTheOrder){
+      throw new Error ("order not found")
+    }
+
+    return getTheOrder; 
+  }
+
+  getUserBalance(userId: string): Record<string, number> {
+    const getTheBalance = this.balance.get(userId);
+
+    if (!getTheBalance) {
+      return {};
+    }
+
+    return Object.fromEntries(getTheBalance);
+  }
+  
+  deposit(userId:string , asset : string , amount : number): Record<string, number> {
+    if(!SpotExchangeStore.SPOT_ASSET.has(asset)){
+      throw new Error (" invalid asset ");    
+    }
+    const currentBalance = this.balance.get(userId)  || new Map<string , number>();
+    currentBalance.set(asset , (currentBalance.get(asset) || 0 ) + amount)
+    this.balance.set(userId , currentBalance)
+    
+    return this.getUserBalance(userId);
+  }
 }
