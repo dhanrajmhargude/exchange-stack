@@ -42,3 +42,6 @@ async function main (): Promise <void>{
         }
     }
 }
+// error call stack ke upar bubble karta rehta hai jab tak koi try/catch na mile. So:
+// nestedFunction throws → getUserBalance (no catch) → handleEngineRequest (no catch) → index.ts catch → { error: message } as payload.
+// Koi bhi intermediate function mein try/catch nahi chahiye — bas ek top-level catch kaafi hai.

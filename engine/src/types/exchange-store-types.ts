@@ -11,7 +11,7 @@ export interface Depth {
 }
 export type OrderStatus = "OPEN" | "CANCELLED" | "FILLED" | "PARTIALLY_FILLED" | "PARTIALLY_CANCELLED";
 
-export interface Order {
+export interface SpotOrder {
   orderId: string;
   userId: string;
   market: string;
@@ -33,9 +33,9 @@ export type Fill = {
   takerOrderId: string;
 };
 
-export interface OrderBook {
+export interface SpotOrderBook {
   // bids sorted by price high -> low (best buyer first)
-  bids: Order[];
+  bids: SpotOrder[];
   // bids sorted by price low ->  high (best seller first)
-  asks: Order[];
+  asks: SpotOrder[];
 }

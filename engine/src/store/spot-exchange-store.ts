@@ -43,7 +43,7 @@ class SpotExchangeStore {
     console.log("initializeLocked called");
   }
   
-  private lock ( userId : string, assets : string, amount : number): void{
+  private lock ( userId : string, assets : string, amount : number): void{ //lock the amount for the trade
     const currentBalance = this.balance.get(userId);
 
     if (!currentBalance) {
@@ -58,18 +58,18 @@ class SpotExchangeStore {
     let currentLocked = this.locked.get(userId);
 
     if(!currentLocked){
-      currentLocked = new Map<string, number>();
+      currentLocked = new Map<string, number>();  // if lock map crearted for first time trade execution 
       this.locked.set(userId, currentLocked);
     }
 
     currentLocked.set(
       assets,
-      (currentLocked.get(assets) || 0 ) + amount,
+      (currentLocked.get(assets) || 0 ) + amount,   //lock kar dena function 
     )
 
     currentBalance.set(
       assets ,
-      currentBalanceAmount - amount 
+      currentBalanceAmount - amount  //wallet se amount ghata dena
     )
   }
 
@@ -96,12 +96,12 @@ class SpotExchangeStore {
 
     currentLocked.set(
       asset,
-      currentLockedAmount - amount
+      currentLockedAmount - amount      //remove the amount from the lock 
     );
 
     currentBalance.set(
       asset,
-      currentBalanceAmount + amount
+      currentBalanceAmount + amount    // so now this userid se lock amount ghata diya and set thr balance
     );
   }
 
@@ -120,7 +120,7 @@ class SpotExchangeStore {
 
     currentLocked.set(
       asset,
-      currentLockedAmount - amount
+      currentLockedAmount - amount  //deduct amount from the lock for the transfer 
     );
 
   }
@@ -136,12 +136,12 @@ class SpotExchangeStore {
 
     currentBalance.set(
       asset,
-      currentBalanceAmount + amount
+      currentBalanceAmount + amount      //credit the amount the f
     );
   }
 
   private checksForCreateOrder(
-    input: Omit<
+    input: Omit<   // omit <spotOrder | "orderId"> matlab yeh sub hata do 
       SpotOrder,
       | "orderId"
       | "filledQuantity"
@@ -151,23 +151,23 @@ class SpotExchangeStore {
       | "avgPrice"
     >,
   ): void {
-    if (!SpotExchangeStore.SPOT_MARKET.includes(input.market)) {
+    if (!SpotExchangeStore.SPOT_MARKET.includes(input.market)) {          //checking market is valid 
       throw new Error("invalid market");
     }
 
-    if (input.side !== "buy" && input.side !== "sell") {
+    if (input.side !== "buy" && input.side !== "sell") {    // either buy or sell no between that
       throw new Error("invalid side");
     }
 
     if (
-      input.orderType !== "limit" &&
+      input.orderType !== "limit" &&          //either type should be there 
       input.orderType !== "market"
     ) {
       throw new Error("invalid order type");
     }
 
     if (
-      !Number.isFinite(input.quantity) ||
+      !Number.isFinite(input.quantity) ||   //quantity must be positive 
       input.quantity <= 0
     ) {
       throw new Error("quantity must be positive");
@@ -175,7 +175,7 @@ class SpotExchangeStore {
 
     if (
       input.orderType === "limit" &&
-      (!Number.isFinite(input.price) || input.price <= 0)
+      (!Number.isFinite(input.price) || input.price <= 0) // dp limit order is positive and all 
     ) {
       throw new Error("price must be positive for limit order");
     }
@@ -192,47 +192,47 @@ class SpotExchangeStore {
       | "avgPrice"
     >,
   ): SpotOrder {
-    this.checksForCreateOrder(input);
+    this.checksForCreateOrder(input);       //checking ki does it validate all are req input 
 
-    const [base, quote] = input.market.split("_");
+    const [base, quote] = input.market.split("_");  //base yanni the thing which we have and quote againt which we get it 
 
     if (!base || !quote) {
       throw new Error("invalid market format");
     }
 
-    const asset = input.side === "buy" ? quote : base
+    const asset = input.side === "buy" ? quote : base  // if buy hai toh againt quote hi buy hoga 
 
     let amountToLock : number ;
 
     if(input.side === "buy"){
 
       if(input.orderType === "limit"){
-        const cost = input.price * input.quantity;
+        const cost = input.price * input.quantity; // price joh lock karni hai against the quantity in limit order  
         amountToLock = cost ;
       }else{
         const currentBalance = this.balance.get(input.userId)?.get(quote) || 0 ;
-        amountToLock = currentBalance;
+        amountToLock = currentBalance;          // price direct lock form the actual market order price 
         if (amountToLock <= 0) {
           throw new Error("insufficient quote balance for market buy");
         }
       }
     }else{
       const currentBalance =
-      this.balance.get(input.userId)?.get(base) || 0;
+      this.balance.get(input.userId)?.get(base) || 0;    
 
-      amountToLock = input.quantity;
+      amountToLock = input.quantity; // input.quanitity joh available hai wahi sell karna ha 
 
       if (currentBalance < amountToLock) {
         throw new Error("insufficient base balance for market sell");
       }
     }
 
-    let orderId = randomUUID();
-    while (this.orders.has(orderId)) {
+    let orderId = randomUUID(); // each order assign new id 
+    while (this.orders.has(orderId)) { 
       orderId = randomUUID();
     }
 
-    const order: SpotOrder = {
+    const order: SpotOrder = {  //order object 
       ...input,
       orderId,
       filledQuantity: 0,
@@ -242,35 +242,35 @@ class SpotExchangeStore {
       avgPrice: 0,  
     };
     
-    this.lock(input.userId, asset, amountToLock);
+    this.lock(input.userId, asset, amountToLock); // lock the amount 
     this.orders.set(orderId, order);
     
-    const oppositeSide = input.side === "buy" ? "asks" : "bids"
+    const oppositeSide = input.side === "buy" ? "asks" : "bids" // oppposit side of the trade hai : Ask  = sell : Bids = buy 
 
-    const ob = this.spotOrderBook.get(input.market);
+    const ob = this.spotOrderBook.get(input.market) || { bids: [], asks: [] }; // it tell order book hai toh retirive it if not create the empty one  
     if (!ob) {
       throw new Error("order book not found");
     }
-    const toIterate = ob[oppositeSide];
+    const toIterate = ob[oppositeSide]; //yeh opposite of engine laatha hai
 
     while(order.filledQuantity < order.quantity && toIterate.length > 0){
-      const bestOrder = toIterate[0]!;
+      const bestOrder = toIterate[0]!; // take the 0 index bestorder 
       
       if(input.orderType === "limit"){
-        if(input.side === "buy" && bestOrder!.price > input!.price){
+        if(input.side === "buy" && bestOrder!.price > input!.price){    //price greater hai then what break 
           break;
         }
       } else{
-        if(input.side === "sell" && bestOrder!.price < input!.price){
+        if(input.side === "sell" && bestOrder!.price < input!.price){  //break if the input price jyadda for sell asking 
           break;
         }
       }
 
-      const remainingMakerQuantity = bestOrder.quantity - bestOrder.filledQuantity;
-      const remainingTakerQuantity = order.quantity - bestOrder.filledQuantity;
-      const qtyToFill = Math.min(remainingMakerQuantity , remainingTakerQuantity); 
+      const remainingMakerQuantity = bestOrder.quantity - bestOrder.filledQuantity; // remaining quantity joh maker has 
+      const remainingTakerQuantity = order.quantity - order.filledQuantity; // remaining quantity joh taker has 
+      const qtyToFill = Math.min(remainingMakerQuantity , remainingTakerQuantity); // taking min so we can understand what is the min need joh hai woh lelnge so trade can be executed 
 
-      const fillPrice = bestOrder.price;
+      const fillPrice = bestOrder.price; // this would be on the maker side the maker because the taker can offer lot but it wont be as this is best price the maker has to offer 
       
       const fill: Fill = {
         price: fillPrice,
@@ -285,9 +285,11 @@ class SpotExchangeStore {
       bestOrder.fills.push(fill);
       bestOrder.filledQuantity += qtyToFill;
       
+      //avg price of this whole purchase 
       order.avgPrice = (order.avgPrice * (order.filledQuantity - fill.quantity) + fillPrice * fill.quantity) / order.filledQuantity;
       bestOrder.avgPrice = (bestOrder.avgPrice * (bestOrder.filledQuantity - fill.quantity) + fillPrice * fill.quantity ) / bestOrder.filledQuantity;
       
+      //both the price are locked for both and update 
       const makerUserId = bestOrder.userId;
       const takerUserId = order.userId;
 
@@ -334,7 +336,7 @@ class SpotExchangeStore {
           fill.quantity
         );
       }
-
+      //refunding the price difference || unlock the funds remaininng 
       if(input.orderType === "limit" && input.side === "buy"){
         const deltaToUnlock = (input.price - fillPrice) * fill.quantity;
         if( deltaToUnlock > 0){
@@ -342,13 +344,15 @@ class SpotExchangeStore {
         }
       }
 
+      //updating the maker order status 
       if(bestOrder.filledQuantity >= bestOrder.quantity){
         bestOrder.status = "FILLED";
-        toIterate.shift();
+        toIterate.shift();//shift because what we want is filled and shift 
       }else{
         bestOrder.status = "PARTIALLY_FILLED"
       }
 
+      // updating the taker order status
       if(order.filledQuantity >= order.quantity){
         order.status = "FILLED"
       }else if(order.filledQuantity > 0 ){
@@ -357,10 +361,10 @@ class SpotExchangeStore {
     }
 
     if(order.orderType === "market" && order.side === "buy"){
-      const amountToUnlock = 
+      const amountToUnlock = //jab liquidity kam ho or market order na filll then unloack the fund tarnsfer it back 
       amountToLock - 
       order.fills.reduce(
-        ( acc , fill ) => acc + fill.price * fill.quantity,
+        ( acc , fill ) => acc + fill.price * fill.quantity, 
         0
       )
       if(amountToUnlock > 0 ){
@@ -369,9 +373,9 @@ class SpotExchangeStore {
     }
 
     if(order.filledQuantity < order.quantity){
-
+      //aseller side whether the filled what we want 
       if(order.orderType === "market"){
-        order.status = "PARTIALLY_CANCELLED";
+        order.status = "PARTIALLY_CANCELLED"; 
 
         if(order.filledQuantity === 0 ){
           order.status = "CANCELLED";
@@ -387,11 +391,13 @@ class SpotExchangeStore {
         return order;
       }
 
+      //type lmit hoga
       const sameSide: "bids" | "asks" = input.side === "buy" ? "bids" : "asks";
       ob[sameSide].push(order);
 
       ob[sameSide].sort((a, b) => {
-
+    // price time priority maintain krne k liye sort krna pdega
+    // TODO: replace push+sort (O(n log n)) with an O(n) insertion walk to the correct price-time position
         if (a.price === b.price) {
           return a.timestamp - b.timestamp;
         }
@@ -443,11 +449,13 @@ class SpotExchangeStore {
       order.status = "PARTIALLY_CANCELLED";
     }
 
+    // DO: refund locked balance.
     if(side === "buy"){
       const quote = order.market.split("_")[1]!
       const amountToUnlock = (order.quantity - order.filledQuantity) * order.price
       this.unlock(order.userId ,quote , amountToUnlock)
     }else{
+      // for sell order we have unlocked the asset which we need to refund
       const base = order.market.split("_")[0]!
       const amountToUnlock = order.quantity - order.filledQuantity
       this.unlock(order.userId , base , amountToUnlock)
@@ -470,7 +478,8 @@ class SpotExchangeStore {
     if (!getTheBalance) {
       return {};
     }
-
+    
+    // return m;  as map is not serializable(bcoz => ) we need to convert it to object
     return Object.fromEntries(getTheBalance);
   }
   
@@ -486,7 +495,9 @@ class SpotExchangeStore {
   }
 
   getDepth(market:string) : Depth{
-    
+    // ISME AGGREGATE KR RHE H AND THIS WILL BE accessed very more number of times compared to createOrder and cancelOrder(which will affect this)
+    // so this can be optimized by storing aggregated order book and updating it on every createOrder and cancelOrder
+ 
     if(!SpotExchangeStore.SPOT_MARKET.includes(market)){
       throw new Error ("invalid markett")
     }
@@ -496,6 +507,10 @@ class SpotExchangeStore {
     if(!n){
       throw new Error("market not found")
     }
+
+    // bids are sorted based on price-time priority,
+    // in bids we store order so we have in bids multipple same prices (sorted)
+    // we needd to return price,count_remaining for each price level, so we need to convert order to price level
 
     const bidLevels = new Map < number , number>();
 
