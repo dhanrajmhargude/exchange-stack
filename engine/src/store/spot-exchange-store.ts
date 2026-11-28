@@ -1,7 +1,7 @@
 import type {
   Depth,
-  Order,
-  OrderBook,
+  SpotOrder,
+  SpotOrderBook,
   Fill,
 } from "../types/exchange-store-types";
 
@@ -20,15 +20,16 @@ class SpotExchangeStore {
 
   private balance = new Map<string, Map<string, number>>();
   private locked = new Map<string, Map<string, number>>();
-  private orderBooks = new Map<string, OrderBook>();
-
+  private spotOrderBook = new Map<string, SpotOrderBook>();
+  private orders = new Map<string, SpotOrder>();
+  
   constructor() {
     this.initialOrderBook();
   }
 
   private initialOrderBook():void{
     for(const market of SpotExchangeStore.SPOT_MARKET){
-      this.orderBooks.set(market , {
+      this.spotOrderBook.set(market , {
         bids: [],
         asks:[],
       });
@@ -141,7 +142,7 @@ class SpotExchangeStore {
 
   private checksForCreateOrder(
     input: Omit<
-      Order,
+      SpotOrder,
       | "orderId"
       | "filledQuantity"
       | "fills"
@@ -178,5 +179,228 @@ class SpotExchangeStore {
     ) {
       throw new Error("price must be positive for limit order");
     }
+  }
+
+  createOrder(
+    input : Omit<
+    SpotOrder,
+      | "orderId"
+      | "filledQuantity"
+      | "fills"
+      | "status"
+      | "timestamp"
+      | "avgPrice"
+    >,
+  ): SpotOrder {
+    this.checksForCreateOrder(input);
+
+    const [base, quote] = input.market.split("_");
+
+    if (!base || !quote) {
+      throw new Error("invalid market format");
+    }
+
+    const asset = input.side === "buy" ? quote : base
+
+    let amountToLock : number ;
+
+    if(input.side === "buy"){
+
+      if(input.orderType === "limit"){
+        const cost = input.price * input.quantity;
+        amountToLock = cost ;
+      }else{
+        const currentBalance = this.balance.get(input.userId)?.get(quote) || 0 ;
+        amountToLock = currentBalance;
+        if (amountToLock <= 0) {
+          throw new Error("insufficient quote balance for market buy");
+        }
+      }
+    }else{
+      const currentBalance =
+      this.balance.get(input.userId)?.get(base) || 0;
+
+      amountToLock = input.quantity;
+
+      if (currentBalance < amountToLock) {
+        throw new Error("insufficient base balance for market sell");
+      }
+    }
+
+    let orderId = randomUUID();
+    while (this.orders.has(orderId)) {
+      orderId = randomUUID();
+    }
+
+    const order: SpotOrder = {
+      ...input,
+      orderId,
+      filledQuantity: 0,
+      status: "OPEN",
+      fills: [],
+      timestamp: Date.now(),
+      avgPrice: 0,  
+    };
+    
+    this.lock(input.userId, asset, amountToLock);
+    this.orders.set(orderId, order);
+    
+    const oppositeSide = input.side === "buy" ? "asks" : "bids"
+
+    const ob = this.spotOrderBook.get(input.market);
+    if (!ob) {
+      throw new Error("order book not found");
+    }
+    const toIterate = ob[oppositeSide];
+
+    while(order.filledQuantity < order.quantity && toIterate.length > 0){
+      const bestOrder = toIterate[0]!;
+      
+      if(input.orderType === "limit"){
+        if(input.side === "buy" && bestOrder!.price > input!.price){
+          break;
+        }
+      } else{
+        if(input.side === "sell" && bestOrder!.price < input!.price){
+          break;
+        }
+      }
+
+      const remainingMakerQuantity = bestOrder.quantity - bestOrder.filledQuantity;
+      const remainingTakerQuantity = order.quantity - bestOrder.filledQuantity;
+      const qtyToFill = Math.min(remainingMakerQuantity , remainingTakerQuantity); 
+
+      const fillPrice = bestOrder.price;
+      
+      const fill: Fill = {
+        price: fillPrice,
+        quantity: qtyToFill,
+        timestamp: Date.now(),
+        makerOrderId: bestOrder.orderId,
+        takerOrderId: order.orderId,
+      };
+    
+      order.fills.push(fill);
+      order.filledQuantity += qtyToFill;
+      bestOrder.fills.push(fill);
+      bestOrder.filledQuantity += qtyToFill;
+      
+      order.avgPrice = (order.avgPrice * (order.filledQuantity - fill.quantity) + fillPrice * fill.quantity) / order.filledQuantity;
+      bestOrder.avgPrice = (bestOrder.avgPrice * (bestOrder.filledQuantity - fill.quantity) + fillPrice * fill.quantity ) / bestOrder.filledQuantity;
+      
+      const makerUserId = bestOrder.userId;
+      const takerUserId = order.userId;
+
+      if(input.side === "buy"){
+        this.deductedlock(
+          takerUserId,
+          quote,
+          fillPrice * fill.quantity,
+        );
+        this.credit(
+          makerUserId,
+          base,
+          fill.quantity
+        );
+        this.deductedlock(
+          makerUserId ,
+          base,
+          fill.quantity
+        );
+        this.credit(
+          takerUserId,
+          quote,
+          fillPrice * fill.quantity
+        );
+      }else{
+        this.deductedlock(
+          takerUserId,
+          base,
+          fill.quantity,
+        );
+        this.credit(
+          makerUserId,
+          quote,
+          fillPrice * fill.quantity
+        );
+        this.deductedlock(
+          makerUserId ,
+          quote,
+          fillPrice * fill.quantity
+        );
+        this.credit(
+          takerUserId,
+          quote,
+          fill.quantity
+        );
+      }
+
+      if(input.orderType === "limit" && input.side === "buy"){
+        const deltaToUnlock = (input.price - fillPrice) * fill.quantity;
+        if( deltaToUnlock > 0){
+          this.unlock( takerUserId , quote , deltaToUnlock)
+        }
+      }
+
+      if(bestOrder.filledQuantity >= bestOrder.quantity){
+        bestOrder.status = "FILLED";
+        toIterate.shift();
+      }else{
+        bestOrder.status = "PARTIALLY_FILLED"
+      }
+
+      if(order.filledQuantity >= order.quantity){
+        order.status = "FILLED"
+      }else if(order.filledQuantity > 0 ){
+        order.status = "PARTIALLY_FILLED"
+      }
+    }
+
+    if(order.orderType === "market" && order.side === "buy"){
+      const amountToUnlock = 
+      amountToLock - 
+      order.fills.reduce(
+        ( acc , fill ) => acc + fill.price * fill.quantity,
+        0
+      )
+      if(amountToUnlock > 0 ){
+        this.unlock(order.userId , quote , amountToUnlock)
+      }
+    }
+
+    if(order.filledQuantity < order.quantity){
+
+      if(order.orderType === "market"){
+        order.status = "PARTIALLY_CANCELLED";
+
+        if(order.filledQuantity === 0 ){
+          order.status = "CANCELLED";
+        }
+
+        if(order.side === "sell"){
+          this.unlock(
+            order.userId , 
+            base,
+            order.quantity - order.filledQuantity
+          )
+        }
+        return order;
+      }
+
+      const sameSide: "bids" | "asks" = input.side === "buy" ? "bids" : "asks";
+      ob[sameSide].push(order);
+
+      ob[sameSide].sort((a, b) => {
+
+        if (a.price === b.price) {
+          return a.timestamp - b.timestamp;
+        }
+
+        return input.side === "buy"
+          ? b.price - a.price
+          : a.price - b.price;
+      });
+    }
+    return order;
   }
 }
