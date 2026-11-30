@@ -1,15 +1,4 @@
-export type Side = "buy" | "sell";
-export type OrderType = "limit" | "market";
-
-export interface DepthLevel {
-  price: number;
-  count: number;
-}
-export interface Depth {
-  asks: DepthLevel[];
-  bids: DepthLevel[];
-}
-export type OrderStatus = "OPEN" | "CANCELLED" | "FILLED" | "PARTIALLY_FILLED" | "PARTIALLY_CANCELLED";
+import type {Side,OrderType,OrderStatus,Depth,Fill} from "./common-types"
 
 export interface SpotOrder {
   orderId: string;
@@ -25,13 +14,7 @@ export interface SpotOrder {
   timestamp: number;
   avgPrice: number;
 }
-export type Fill = {
-  price: number;
-  quantity: number;
-  timestamp: number;
-  makerOrderId: string;
-  takerOrderId: string;
-};
+
 
 export interface SpotOrderBook {
   // bids sorted by price high -> low (best buyer first)
