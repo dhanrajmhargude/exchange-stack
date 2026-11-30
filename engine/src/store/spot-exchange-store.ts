@@ -5,6 +5,8 @@ import type {
   Fill,
 } from "../types/exchange-store-types";
 
+import { balanceStore } from "./balance-store";
+import type { getUserBalanceReturnType } from "./balance-store";
 import { randomUUID } from "crypto";
 
 class SpotExchangeStore {
@@ -17,17 +19,15 @@ class SpotExchangeStore {
   private static readonly SPOT_ASSET = new Set<string>(
     this.SPOT_MARKET.flatMap((m)=> m.split("_"))
   )
-
-  private balance = new Map<string, Map<string, number>>();
-  private locked = new Map<string, Map<string, number>>();
+  
   private spotOrderBook = new Map<string, SpotOrderBook>();
   private orders = new Map<string, SpotOrder>();
   
   constructor() {
-    this.initialOrderBook();
+    this.initialSpotOrderBook();
   }
 
-  private initialOrderBook():void{
+  private initialSpotOrderBook():void{
     for(const market of SpotExchangeStore.SPOT_MARKET){
       this.spotOrderBook.set(market , {
         bids: [],
@@ -35,111 +35,6 @@ class SpotExchangeStore {
       });
     }
   }
-
-  private initializeBalance(): void {
-    console.log("initializeBalance called");
-  }
-  private initializeLocked(): void {
-    console.log("initializeLocked called");
-  }
-  
-  private lock ( userId : string, assets : string, amount : number): void{ //lock the amount for the trade
-    const currentBalance = this.balance.get(userId);
-
-    if (!currentBalance) {
-      throw new Error("user balance not found");
-    }
-    const currentBalanceAmount = currentBalance.get(assets) || 0 ;
-
-    if ( currentBalanceAmount < amount ){
-      throw new Error("balance is less than amount to lock");
-    }
-
-    let currentLocked = this.locked.get(userId);
-
-    if(!currentLocked){
-      currentLocked = new Map<string, number>();  // if lock map crearted for first time trade execution 
-      this.locked.set(userId, currentLocked);
-    }
-
-    currentLocked.set(
-      assets,
-      (currentLocked.get(assets) || 0 ) + amount,   //lock kar dena function 
-    )
-
-    currentBalance.set(
-      assets ,
-      currentBalanceAmount - amount  //wallet se amount ghata dena
-    )
-  }
-
-  private unlock(userId: string, asset: string, amount: number): void {
-    const currentBalance = this.balance.get(userId);
-
-    if (!currentBalance) {
-      throw new Error("user balance not found");
-    }
-
-    const currentBalanceAmount = currentBalance.get(asset) || 0;
-
-    const currentLocked = this.locked.get(userId);
-
-    if (!currentLocked) {
-      throw new Error("locked balance not found");
-    }
-
-    const currentLockedAmount = currentLocked.get(asset) || 0;
-
-    if (currentLockedAmount < amount) {
-      throw new Error("not enough locked balance");
-    }
-
-    currentLocked.set(
-      asset,
-      currentLockedAmount - amount      //remove the amount from the lock 
-    );
-
-    currentBalance.set(
-      asset,
-      currentBalanceAmount + amount    // so now this userid se lock amount ghata diya and set thr balance
-    );
-  }
-
-  private deductedlock(userId: string, asset: string, amount: number): void {
-    const currentLocked  = this.locked.get(userId);
-
-    if (!currentLocked) {
-      throw new Error("locked balance not found");
-    }
-
-    const currentLockedAmount = currentLocked.get(asset) || 0 ;
-    
-    if( currentLockedAmount < amount){
-      throw new Error("not enough to deduct")
-    }
-
-    currentLocked.set(
-      asset,
-      currentLockedAmount - amount  //deduct amount from the lock for the transfer 
-    );
-
-  }
-
-  private credit(userId: string, asset: string, amount: number): void {
-    const currentBalance  = this.balance.get(userId);
-    
-    if (!currentBalance) {
-      throw new Error("user balance not found");
-    }
-
-    const currentBalanceAmount = currentBalance.get(asset) || 0;
-
-    currentBalance.set(
-      asset,
-      currentBalanceAmount + amount      //credit the amount the f
-    );
-  }
-
   private checksForCreateOrder(
     input: Omit<   // omit <spotOrder | "orderId"> matlab yeh sub hata do 
       SpotOrder,
@@ -210,7 +105,7 @@ class SpotExchangeStore {
         const cost = input.price * input.quantity; // price joh lock karni hai against the quantity in limit order  
         amountToLock = cost ;
       }else{
-        const currentBalance = this.balance.get(input.userId)?.get(quote) || 0 ;
+        const currentBalance = balanceStore.getBalance(input.userId)?.get(quote) || 0 ;
         amountToLock = currentBalance;          // price direct lock form the actual market order price 
         if (amountToLock <= 0) {
           throw new Error("insufficient quote balance for market buy");
@@ -218,7 +113,7 @@ class SpotExchangeStore {
       }
     }else{
       const currentBalance =
-      this.balance.get(input.userId)?.get(base) || 0;    
+      balanceStore.getBalance(input.userId)?.get(base) || 0;    
 
       amountToLock = input.quantity; // input.quanitity joh available hai wahi sell karna ha 
 
@@ -242,7 +137,7 @@ class SpotExchangeStore {
       avgPrice: 0,  
     };
     
-    this.lock(input.userId, asset, amountToLock); // lock the amount 
+    balanceStore.lock(input.userId, asset, amountToLock); // lock the amount 
     this.orders.set(orderId, order);
     
     const oppositeSide = input.side === "buy" ? "asks" : "bids" // oppposit side of the trade hai : Ask  = sell : Bids = buy 
@@ -260,12 +155,10 @@ class SpotExchangeStore {
         if(input.side === "buy" && bestOrder!.price > input!.price){    //price greater hai then what break 
           break;
         }
-      } else{
         if(input.side === "sell" && bestOrder!.price < input!.price){  //break if the input price jyadda for sell asking 
           break;
         }
-      }
-
+      } 
       const remainingMakerQuantity = bestOrder.quantity - bestOrder.filledQuantity; // remaining quantity joh maker has 
       const remainingTakerQuantity = order.quantity - order.filledQuantity; // remaining quantity joh taker has 
       const qtyToFill = Math.min(remainingMakerQuantity , remainingTakerQuantity); // taking min so we can understand what is the min need joh hai woh lelnge so trade can be executed 
@@ -294,45 +187,45 @@ class SpotExchangeStore {
       const takerUserId = order.userId;
 
       if(input.side === "buy"){
-        this.deductedlock(
+        balanceStore.deductlocked(
           takerUserId,
           quote,
           fillPrice * fill.quantity,
         );
-        this.credit(
-          makerUserId,
+        balanceStore.credit(
+          takerUserId,
           base,
           fill.quantity
         );
-        this.deductedlock(
+        balanceStore.deductlocked(
           makerUserId ,
           base,
           fill.quantity
         );
-        this.credit(
-          takerUserId,
+        balanceStore.credit(
+          makerUserId,
           quote,
           fillPrice * fill.quantity
         );
       }else{
-        this.deductedlock(
+        balanceStore.deductlocked(
           takerUserId,
           base,
           fill.quantity,
         );
-        this.credit(
-          makerUserId,
+        balanceStore.credit(
+          takerUserId,
           quote,
           fillPrice * fill.quantity
         );
-        this.deductedlock(
+        balanceStore.deductlocked(
           makerUserId ,
           quote,
           fillPrice * fill.quantity
         );
-        this.credit(
-          takerUserId,
-          quote,
+        balanceStore.credit(
+          makerUserId,
+          base,
           fill.quantity
         );
       }
@@ -340,7 +233,7 @@ class SpotExchangeStore {
       if(input.orderType === "limit" && input.side === "buy"){
         const deltaToUnlock = (input.price - fillPrice) * fill.quantity;
         if( deltaToUnlock > 0){
-          this.unlock( takerUserId , quote , deltaToUnlock)
+          balanceStore.unlock( takerUserId , quote , deltaToUnlock)
         }
       }
 
@@ -368,7 +261,7 @@ class SpotExchangeStore {
         0
       )
       if(amountToUnlock > 0 ){
-        this.unlock(order.userId , quote , amountToUnlock)
+        balanceStore.unlock(order.userId , quote , amountToUnlock)
       }
     }
 
@@ -382,7 +275,7 @@ class SpotExchangeStore {
         }
 
         if(order.side === "sell"){
-          this.unlock(
+          balanceStore.unlock(
             order.userId , 
             base,
             order.quantity - order.filledQuantity
@@ -453,12 +346,12 @@ class SpotExchangeStore {
     if(side === "buy"){
       const quote = order.market.split("_")[1]!
       const amountToUnlock = (order.quantity - order.filledQuantity) * order.price
-      this.unlock(order.userId ,quote , amountToUnlock)
+      balanceStore.unlock(order.userId ,quote , amountToUnlock)
     }else{
       // for sell order we have unlocked the asset which we need to refund
       const base = order.market.split("_")[0]!
       const amountToUnlock = order.quantity - order.filledQuantity
-      this.unlock(order.userId , base , amountToUnlock)
+      balanceStore.unlock(order.userId , base , amountToUnlock)
     }
     return order ; 
   }
@@ -472,27 +365,24 @@ class SpotExchangeStore {
     return getTheOrder; 
   }
 
-  getUserBalance(userId: string): Record<string, number> {
-    const getTheBalance = this.balance.get(userId);
-
-    if (!getTheBalance) {
-      return {};
-    }
-    
+  getUserBalance(userId: string): unknown {
+    const m = balanceStore.getBalance(userId);
     // return m;  as map is not serializable(bcoz => ) we need to convert it to object
-    return Object.fromEntries(getTheBalance);
+    return Object.fromEntries(m);
   }
   
-  deposit(userId:string , asset : string , amount : number): Record<string, number> {
-    if(!SpotExchangeStore.SPOT_ASSET.has(asset)){
-      throw new Error (" invalid asset ");    
+  deposit(userId: string, asset: string, amount: number): unknown {
+    if (!SpotExchangeStore.SPOT_ASSET.has(asset)) {
+      throw new Error("invalid asset");
     }
-    const currentBalance = this.balance.get(userId)  || new Map<string , number>();
-    currentBalance.set(asset , (currentBalance.get(asset) || 0 ) + amount)
-    this.balance.set(userId , currentBalance)
-    
+    // const currentBalance =this.balanceStore.getBalance(userId);
+    // balanceStore.getBalance(userId) || new Map<string, number>();
+    // currentBalance.set(asset, (currentBalance.get(asset) || 0) + amount);
+    // this.balance.set(userId, currentBalance);
+    balanceStore.credit(userId, asset, amount);
     return this.getUserBalance(userId);
   }
+
 
   getDepth(market:string) : Depth{
     // ISME AGGREGATE KR RHE H AND THIS WILL BE accessed very more number of times compared to createOrder and cancelOrder(which will affect this)
