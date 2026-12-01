@@ -1,12 +1,11 @@
 import type {
   Depth,
-  SpotOrder,
-  SpotOrderBook,
   Fill,
-} from "../types/exchange-store-types";
+} from "../types/common-types";
+
+import type { SpotOrder, SpotOrderBook } from "../types/spot-exchange-store-types";
 
 import { balanceStore } from "./balance-store";
-import type { getUserBalanceReturnType } from "./balance-store";
 import { randomUUID } from "crypto";
 
 class SpotExchangeStore {
@@ -443,3 +442,5 @@ class SpotExchangeStore {
     return ans;
   }
 }
+
+export const spotExchangeStore = new SpotExchangeStore();
