@@ -24,6 +24,13 @@ class PerpsExchangeStore {
     private perpsOrderBooks = new Map <string , PerpsOrderBook>();
     private perpsOrders = new Map<string, PerpsOrder>();
     private perpsPosition = new Map< string , Map<string, PerpsPosition>>();
+    private initialPerpsOrderBookAndPosition():void{
+        
+        for (const market of PerpsExchangeStore.PERPS_MARKETS) {
+            this.perpsOrderBooks.set(market, { bids: [], asks: [] });
+            this.perpsPosition.set(market, new Map<string, PerpsPosition>());
+        }
+    }
     constructor(private balanceStore : BalanceStore){
         this.initialPerpsOrderBookAndPosition();
     }
@@ -41,14 +48,33 @@ class PerpsExchangeStore {
         }
     }
 
-    private updatePositionFromFill(order : PerpsOrder , fillPrice : number , filledQuantity : number){
+    private calculateRealizedPnl(
+        position: PerpsPosition,
+        exitPrice: number,
+        quantity: number,
+    ): number {
+        if (position.side === "LONG") {
+            return (exitPrice - position.entryPrice) * quantity;
+        } else {
+            return (position.entryPrice - exitPrice) * quantity;
+        }
+    }
+    
+    private updatePositionFromFill(order : PerpsOrder , fillPrice : number , filledQuantity : number): void {
+        
+        if (!Number.isFinite(filledQuantity) || filledQuantity <= 0) {
+            throw new Error("Invalid filled quantity");
+        }
         const positionMap = this.perpsPosition.get(order.market!);
         if (!positionMap) {
             throw new Error("position market not found");
         }
+        const quote = order.market.split("_")[1]!;
         const existingPosition = positionMap?.get(order.userId);
         const fillSide : "LONG" | "SHORT" = order.side === "buy" ? "LONG" :"SHORT";
-        const addedMargin  = (fillPrice * filledQuantity)/order.leverage;
+        const priceForMargin = Math.min(order.lockedPricePerUnit, fillPrice);
+
+        const addedMargin  = (priceForMargin * filledQuantity)/order.leverage;
 
         //Exisiting Position nhiy hai no position as of now 
         if(!existingPosition){
@@ -88,17 +114,22 @@ class PerpsExchangeStore {
                 weightAverage,
                 existingPosition.leverage,
             );
-            return;
+            return ;
         }
 
         //opposite side (reduce/close/flip)
         //1) Case :- partial close incoming opposite-side fill is smaller than the existing position.
         
         if(filledQuantity < existingPosition.size){
+            const realizedPnl = this.calculateRealizedPnl(
+                existingPosition,
+                fillPrice,
+                filledQuantity,
+            );
             const remainingSize =  existingPosition.size - filledQuantity;
-
             const releasedMargin = existingPosition.margin * ( filledQuantity / existingPosition.size );
-
+            const net = Math.max(0, releasedMargin + realizedPnl);
+            
             existingPosition.margin -= releasedMargin;
             existingPosition.size  = remainingSize;
 
@@ -107,40 +138,104 @@ class PerpsExchangeStore {
                 existingPosition.entryPrice,
                 existingPosition.leverage,
             )
-            this.balanceStore.unlock(
+            this.balanceStore.deductlocked(
                 order.userId,
-                "USD",
-                releasedMargin
-            )
+                quote,
+                releasedMargin,
+            );
+            
+            if (net > 0) {
+                this.balanceStore.credit(
+                    order.userId,
+                    quote,
+                    net,
+                );
+            }
+            if (addedMargin > 0) {
+                this.balanceStore.unlock(
+                    order.userId,
+                    quote,
+                    addedMargin,
+                );
+            }                    
             return;
         }
 
         //2) Case :- full close 
 
         if(filledQuantity === existingPosition.size){
-            this.balanceStore.unlock(
+            const realizedPnl = this.calculateRealizedPnl(
+                existingPosition,
+                fillPrice,
+                existingPosition.size,
+            );
+            const releasedMargin = existingPosition.margin;
+            const net = Math.max(0, releasedMargin + realizedPnl);
+            this.balanceStore.deductlocked(
                 order.userId,
-                "USD",
-                existingPosition.margin
-            )
+                quote,
+                releasedMargin,
+            );
 
+            if (net > 0) {
+                this.balanceStore.credit(
+                    order.userId,
+                    quote,
+                    net,
+                );
+            }
+
+            if (addedMargin > 0) {
+                this.balanceStore.unlock(
+                    order.userId,
+                    quote,
+                    addedMargin,
+                );
+            }
             existingPosition.status = "CLOSED";
             existingPosition.size = 0; 
             
             positionMap.delete(order.userId);
-            return;
+            return ;
         }
 
         //3) Case :- flip position 
 
         if(filledQuantity > existingPosition.size){
+            const closingQty = existingPosition.size;
+            const realizedPnl = this.calculateRealizedPnl(
+                existingPosition,
+                fillPrice,
+                closingQty,
+            );
             const leftOverQty = filledQuantity - existingPosition.size;
+            const releasedMargin = existingPosition.margin;
+            const net = Math.max(0, releasedMargin + realizedPnl);
 
-            this.balanceStore.unlock(
+            this.balanceStore.deductlocked(
                 order.userId,
-                "USD",
-                existingPosition.margin,
-            )
+                quote,
+                releasedMargin,
+            );
+
+            if (net > 0) {
+                this.balanceStore.credit(
+                    order.userId,
+                    quote,
+                    net,
+                );
+            }
+
+            const closingPortionMargin =
+                (priceForMargin * closingQty) / order.leverage;
+
+            if (closingPortionMargin > 0) {
+                this.balanceStore.unlock(
+                    order.userId,
+                    quote,
+                    closingPortionMargin,
+                );
+            }
 
             positionMap.delete(order.userId);
 
@@ -153,7 +248,7 @@ class PerpsExchangeStore {
                 size: leftOverQty,
                 leverage: order.leverage,
                 entryPrice: fillPrice,
-                margin: (fillPrice * leftOverQty) / order.leverage,
+                margin: (priceForMargin * leftOverQty) / order.leverage,
 
                 liquidationPrice: this.calculateLiquidationPrice(
                     fillSide,
@@ -165,7 +260,9 @@ class PerpsExchangeStore {
                 timestamp: Date.now(),
             };
             positionMap.set(order.userId , flippedPos);
+            return ;
         }
+        throw new Error("Invalid filled quantity for position update");
     }
 
     private openOrUpdatePosition(
@@ -186,14 +283,7 @@ class PerpsExchangeStore {
             fill.quantity
         );
     }
-    
-    private initialPerpsOrderBookAndPosition():void{
-        
-        for (const market of PerpsExchangeStore.PERPS_MARKETS) {
-            this.perpsOrderBooks.set(market, { bids: [], asks: [] });
-            this.perpsPosition.set(market, new Map<string, PerpsPosition>());
-        }
-    }
+
     public checkAndLiquidate(market: string, markPrice: number) {
         const toLiquidate: PerpsPosition[] = [];
         const posMap = this.perpsPosition.get(market);
