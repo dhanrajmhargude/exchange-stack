@@ -4,7 +4,7 @@ import { redis } from "./redis.js";
 import type {   EngineRequestType, EngineResponse } from "../types/engine-message";
 
 const INCOMING_QUEUE = process.env.INCOMING_QUEUE!;
-// const BACKEND_QUEUE_ID = process.env.BACKEND_QUEUE_ID!;
+const BACKEND_QUEUE_ID = process.env.BACKEND_QUEUE_ID!;
 const RESPONSE_QUEUE = process.env.RESPONSE_QUEUE!;
 const TIMEOUT_MS = Number(process.env.ENGINE_TIMEOUT_MS!) || 30000;
 
@@ -16,10 +16,15 @@ type Pending = {
 } 
 
 const pending = new Map<string , Pending>();
+const SPOT_IQ= "SPOT_"+INCOMING_QUEUE;
+const PERPS_IQ= "PERPS_"+INCOMING_QUEUE;
+const SPOT_RQ= "SPOT_"+RESPONSE_QUEUE;
+const PERPS_RQ= "PERPS_"+RESPONSE_QUEUE;
 
 export async function sendToEngine<TResponse = unknown>(
     type: EngineRequestType,
     data: unknown,
+    queue?: "SPOT" | "PERPS",
 ): Promise<TResponse> {
 
     const correlationId = uuidv4();
@@ -36,14 +41,18 @@ export async function sendToEngine<TResponse = unknown>(
             reject,
             timer,
         })
+        if(!queue){
+            throw new Error("queue must be specified in data object");
+        }
+        const queueToPush = queue === "SPOT" ? SPOT_IQ : PERPS_IQ;
 
         redis.lpush(
-            INCOMING_QUEUE ,
+            queueToPush ,
             JSON.stringify({
                 type , 
                 data ,
                 correlationId ,
-                responseQueue : RESPONSE_QUEUE,
+                responseQueue : queue === "SPOT" ? SPOT_RQ : PERPS_RQ,
             }),
         )
         .catch((err)=>{
@@ -56,11 +65,11 @@ export async function sendToEngine<TResponse = unknown>(
 }
 
 export async function sendResponseLoop ():Promise<void>{
-
+    console.log(`backend listening for responses on ${SPOT_RQ} and ${PERPS_RQ}...`);
     while(true){
 
         try {
-            const result = await redis.brpop(RESPONSE_QUEUE , 1 );
+            const result = await redis.brpop(SPOT_RQ, PERPS_RQ, 1 );
             if(!result) continue;
             
             const [ ,raw] = result;

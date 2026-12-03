@@ -5,6 +5,8 @@ export type EngineRequestType =
 | "get_depth"
 | "get_user_balance"
 | "deposit"
+| "get_position"
+| "get_user_position"
 
 export interface EngineRequest < T = unknown > {
     type:EngineRequestType ;

@@ -9,7 +9,7 @@ export async function getDepth(req : Request , res :Response):Promise<void>{
         return;
     }
     try{
-        const result = await sendToEngine("get_depth",{market});
+        const result = await sendToEngine("get_depth",{market}, req.queue);
         res.status(201).json(result);
     }catch(err){
         res.status(502).json({error:(err as Error).message});
