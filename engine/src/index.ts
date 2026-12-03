@@ -1,7 +1,9 @@
 import "dotenv/config.js"
 import { redis } from "./utils/redis";
 import type { EngineRequest } from "./types/engine-message";
-import { handleEngineRequest } from "./handler.js"
+import { handleEngineRequest } from "./handler.js";
+import { BinancePriceWs } from "./service/binance-ws.js";
+
 if(!process.env.INCOMING_QUEUE){
     throw new Error("INCOMING_QUEUE is required!");
 }
@@ -36,12 +38,20 @@ async function main (): Promise <void>{
         }catch(err) {
             
             console.error("engine loop error:", err);
-            setTimeout(() => {}, 1000);
+            //setTimeout(() => {}, 1000);
             await new Promise((r) => setTimeout(r, 1000));
         
         }
     }
 }
+const bs = new BinancePriceWs();
+bs.connect();
+
+main().catch((err) => {
+  console.error("engine crashed: ", err);
+  process.exit(1);
+});
+
 // error call stack ke upar bubble karta rehta hai jab tak koi try/catch na mile. So:
 // nestedFunction throws → getUserBalance (no catch) → handleEngineRequest (no catch) → index.ts catch → { error: message } as payload.
 // Koi bhi intermediate function mein try/catch nahi chahiye — bas ek top-level catch kaafi hai.

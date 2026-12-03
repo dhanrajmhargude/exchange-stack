@@ -8,13 +8,15 @@
     "start": "bun run src/index.ts"
   },
   "devDependencies": {
-    "@types/bun": "^1.4.4"
+    "@types/bun": "^1.4.4",
+    "@types/ws": "^8.18.2"
   },
   "peerDependencies": {
     "typescript": "^7"
   },
   "dependencies": {
     "dotenv": "^18.0.9",
-    "ioredis": "^6.0.0"
+    "ioredis": "^6.0.0",
+    "ws": "^8.23.1"
   }
 }

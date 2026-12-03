@@ -496,7 +496,7 @@ class PerpsExchangeStore {
     getUserBalance(userId : string ){
         const m = this.balanceStore.getBalance(userId);
         // return m;  as map is not serializable(bcoz => ) we need to convert it to object
-        return Object.fromEntries(m);
+        return m;
     }
 
     getUserPosition(userId: string) {
