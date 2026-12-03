@@ -15,6 +15,7 @@ export interface PerpsOrder {
   timestamp: number;
   avgPrice: number;
   leverage: number;
+  reduceOnly: boolean;
 }
 
 export interface PerpsOrderBook {
