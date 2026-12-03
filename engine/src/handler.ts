@@ -62,7 +62,7 @@ export function handleEngineRequestforPerps( request : PerpsEngineRequest) : unk
     }
     case "get_order": {
       const data = request.data as perpsGetOrderRequest; // type assertion for get order request
-      return perpsExchangeStore.getPerpsOrder(data.userId , data.orderId);
+      return perpsExchangeStore.getPerpsOrder(data.orderId , data.userId);
     }
     case "get_depth": {
       const data = request.data as perpsGetDepthRequest; // type assertion for get depth request

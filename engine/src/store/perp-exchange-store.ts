@@ -224,6 +224,7 @@ class PerpsExchangeStore {
         PerpsOrder,
         | "orderId"
         | "filledQuantity"
+        | "lockedPricePerUnit"
         | "fills"
         | "status"
         | "timestamp"
@@ -257,6 +258,7 @@ class PerpsExchangeStore {
             PerpsOrder,
             | "orderId"
             | "filledQuantity"
+            | "lockedPricePerUnit"
             | "fills"
             | "status"
             | "timestamp"
@@ -287,6 +289,7 @@ class PerpsExchangeStore {
             ...input,
             orderId,
             filledQuantity: 0,
+            lockedPricePerUnit: input.price,
             fills: [],
             status: "OPEN",
             timestamp: Date.now(),

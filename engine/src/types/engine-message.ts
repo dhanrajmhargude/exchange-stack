@@ -51,6 +51,7 @@ export type  baseCreateOrderRequest<TExtra = unknown> = {
     price: number;
     quantity: number;
     orderType: "limit" | "market";
+    reduceOnly?: boolean;
 }& TExtra;
 
 export type baseCancelOrderRequest<TExtra = unknown> = {
@@ -60,6 +61,7 @@ export type baseCancelOrderRequest<TExtra = unknown> = {
 
 export type baseGetOrderRequest<TExtra = unknown>  = {
     orderId: string;
+    userId: string;
 }
 
 export type baseGetDepthRequest<TExtra= unknown> = {
