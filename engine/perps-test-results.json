@@ -1,0 +1,2073 @@
+{
+  "run_at": "2026-12-04T13:49:10.398Z",
+  "suite": "perps-engine-store",
+  "market": "BTC_USD",
+  "summary": {
+    "total": 91,
+    "pass": 91,
+    "fail": 0,
+    "pass_rate": 100,
+    "duration_ms": 12.17
+  },
+  "tests": [
+    {
+      "section": "1 · INITIALIZATION",
+      "name": "BTC_USD order book initializes with empty bids and asks",
+      "passed": true,
+      "duration_ms": 0.58,
+      "response": {
+        "bids": [],
+        "asks": []
+      }
+    },
+    {
+      "section": "1 · INITIALIZATION",
+      "name": "Unsupported market is rejected by getDepth",
+      "passed": true,
+      "duration_ms": 0.2,
+      "response": {
+        "error": "invalid perps market"
+      }
+    },
+    {
+      "section": "2 · ORDER INPUT VALIDATION",
+      "name": "Reject invalid market",
+      "passed": true,
+      "duration_ms": 0.4,
+      "response": {
+        "error": "invalid market"
+      }
+    },
+    {
+      "section": "2 · ORDER INPUT VALIDATION",
+      "name": "Reject zero leverage",
+      "passed": true,
+      "duration_ms": 0.13,
+      "response": {
+        "error": "leverage must be between 1 and 125"
+      }
+    },
+    {
+      "section": "2 · ORDER INPUT VALIDATION",
+      "name": "Reject negative leverage",
+      "passed": true,
+      "duration_ms": 0.09,
+      "response": {
+        "error": "leverage must be between 1 and 125"
+      }
+    },
+    {
+      "section": "2 · ORDER INPUT VALIDATION",
+      "name": "Reject leverage greater than 125",
+      "passed": true,
+      "duration_ms": 0.11,
+      "response": {
+        "error": "leverage must be between 1 and 125"
+      }
+    },
+    {
+      "section": "2 · ORDER INPUT VALIDATION",
+      "name": "Accept maximum leverage of 125",
+      "passed": true,
+      "duration_ms": 0.54,
+      "response": {
+        "order": {
+          "userId": "alice",
+          "market": "BTC_USD",
+          "side": "buy",
+          "price": 100,
+          "quantity": 1,
+          "orderType": "limit",
+          "leverage": 125,
+          "orderId": "82159a51-fe77-4e2c-92cb-b2c2358b2f0e",
+          "filledQuantity": 0,
+          "lockedPricePerUnit": 100,
+          "reduceOnly": false,
+          "fills": [],
+          "status": "OPEN",
+          "timestamp": 1796392150402,
+          "avgPrice": 0
+        },
+        "balance": {
+          "balance": {
+            "USD": 99.2
+          },
+          "locked": {
+            "USD": 0.8
+          }
+        }
+      }
+    },
+    {
+      "section": "2 · ORDER INPUT VALIDATION",
+      "name": "Reject zero quantity",
+      "passed": true,
+      "duration_ms": 0.05,
+      "response": {
+        "error": "quantity should be greater than 0"
+      }
+    },
+    {
+      "section": "2 · ORDER INPUT VALIDATION",
+      "name": "Reject negative quantity",
+      "passed": true,
+      "duration_ms": 0.04,
+      "response": {
+        "error": "quantity should be greater than 0"
+      }
+    },
+    {
+      "section": "2 · ORDER INPUT VALIDATION",
+      "name": "Reject NaN quantity",
+      "passed": true,
+      "duration_ms": 0.08,
+      "response": {
+        "error": "quantity should be greater than 0"
+      }
+    },
+    {
+      "section": "2 · ORDER INPUT VALIDATION",
+      "name": "Reject infinite quantity",
+      "passed": true,
+      "duration_ms": 0.05,
+      "response": {
+        "error": "quantity should be greater than 0"
+      }
+    },
+    {
+      "section": "2 · ORDER INPUT VALIDATION",
+      "name": "Reject zero price",
+      "passed": true,
+      "duration_ms": 0.05,
+      "response": {
+        "error": "price should be greater than 0"
+      }
+    },
+    {
+      "section": "2 · ORDER INPUT VALIDATION",
+      "name": "Reject negative price",
+      "passed": true,
+      "duration_ms": 0.08,
+      "response": {
+        "error": "price should be greater than 0"
+      }
+    },
+    {
+      "section": "2 · ORDER INPUT VALIDATION",
+      "name": "Reject NaN price",
+      "passed": true,
+      "duration_ms": 0.07,
+      "response": {
+        "error": "price should be greater than 0"
+      }
+    },
+    {
+      "section": "2 · ORDER INPUT VALIDATION",
+      "name": "Reject invalid order side",
+      "passed": true,
+      "duration_ms": 0.08,
+      "response": {
+        "error": "invalid order side"
+      }
+    },
+    {
+      "section": "2 · ORDER INPUT VALIDATION",
+      "name": "Reject invalid order type",
+      "passed": true,
+      "duration_ms": 0.05,
+      "response": {
+        "error": "invalid order type"
+      }
+    },
+    {
+      "section": "3 · MARGIN VALIDATION AND LOCKING",
+      "name": "Reject order when available USD is insufficient",
+      "passed": true,
+      "duration_ms": 0.1,
+      "response": {
+        "error": "not enough balance to place order",
+        "balance": {
+          "balance": {
+            "USD": 10
+          },
+          "locked": {}
+        }
+      }
+    },
+    {
+      "section": "3 · MARGIN VALIDATION AND LOCKING",
+      "name": "Limit buy locks price × quantity ÷ leverage",
+      "passed": true,
+      "duration_ms": 0.17,
+      "response": {
+        "order": {
+          "userId": "alice",
+          "market": "BTC_USD",
+          "side": "buy",
+          "price": 100,
+          "quantity": 2,
+          "orderType": "limit",
+          "leverage": 10,
+          "orderId": "4ba1ccd7-4ca8-4348-9fdf-3535f653359c",
+          "filledQuantity": 0,
+          "lockedPricePerUnit": 100,
+          "reduceOnly": false,
+          "fills": [],
+          "status": "OPEN",
+          "timestamp": 1796392150404,
+          "avgPrice": 0
+        },
+        "balance": {
+          "balance": {
+            "USD": 980
+          },
+          "locked": {
+            "USD": 20
+          }
+        }
+      }
+    },
+    {
+      "section": "3 · MARGIN VALIDATION AND LOCKING",
+      "name": "Limit sell locks margin from the seller",
+      "passed": true,
+      "duration_ms": 0.07,
+      "response": {
+        "order": {
+          "userId": "bob",
+          "market": "BTC_USD",
+          "side": "sell",
+          "price": 100,
+          "quantity": 2,
+          "orderType": "limit",
+          "leverage": 10,
+          "orderId": "5334fda1-8927-4b83-b17b-0d3e19924f23",
+          "filledQuantity": 0,
+          "lockedPricePerUnit": 100,
+          "reduceOnly": false,
+          "fills": [],
+          "status": "OPEN",
+          "timestamp": 1796392150404,
+          "avgPrice": 0
+        },
+        "balance": {
+          "balance": {
+            "USD": 980
+          },
+          "locked": {
+            "USD": 20
+          }
+        }
+      }
+    },
+    {
+      "section": "3 · MARGIN VALIDATION AND LOCKING",
+      "name": "No balance is locked when order validation fails",
+      "passed": true,
+      "duration_ms": 0.16,
+      "response": {
+        "balance": {
+          "USD": 50
+        },
+        "locked": {}
+      }
+    },
+    {
+      "section": "4 · LIMIT ORDERS AND ORDER BOOK",
+      "name": "Unmatched buy limit order rests on bids",
+      "passed": true,
+      "duration_ms": 0.11,
+      "response": {
+        "order": {
+          "userId": "alice",
+          "market": "BTC_USD",
+          "side": "buy",
+          "price": 100,
+          "quantity": 2,
+          "orderType": "limit",
+          "leverage": 10,
+          "orderId": "d8e855a9-a815-4800-bcc7-b224704cbccd",
+          "filledQuantity": 0,
+          "lockedPricePerUnit": 100,
+          "reduceOnly": false,
+          "fills": [],
+          "status": "OPEN",
+          "timestamp": 1796392150404,
+          "avgPrice": 0
+        },
+        "depth": {
+          "bids": [
+            {
+              "price": 100,
+              "count": 2
+            }
+          ],
+          "asks": []
+        }
+      }
+    },
+    {
+      "section": "4 · LIMIT ORDERS AND ORDER BOOK",
+      "name": "Unmatched sell limit order rests on asks",
+      "passed": true,
+      "duration_ms": 0.08,
+      "response": {
+        "order": {
+          "userId": "bob",
+          "market": "BTC_USD",
+          "side": "sell",
+          "price": 105,
+          "quantity": 3,
+          "orderType": "limit",
+          "leverage": 10,
+          "orderId": "82619f24-3f29-4a2a-88ff-fdb1c17bcf5a",
+          "filledQuantity": 0,
+          "lockedPricePerUnit": 105,
+          "reduceOnly": false,
+          "fills": [],
+          "status": "OPEN",
+          "timestamp": 1796392150404,
+          "avgPrice": 0
+        },
+        "depth": {
+          "bids": [],
+          "asks": [
+            {
+              "price": 105,
+              "count": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "section": "4 · LIMIT ORDERS AND ORDER BOOK",
+      "name": "Aggregate bid quantities at identical prices",
+      "passed": true,
+      "duration_ms": 0.19,
+      "response": {
+        "bids": [
+          {
+            "price": 100,
+            "count": 5
+          }
+        ],
+        "asks": []
+      }
+    },
+    {
+      "section": "4 · LIMIT ORDERS AND ORDER BOOK",
+      "name": "Aggregate ask quantities at identical prices",
+      "passed": true,
+      "duration_ms": 0.13,
+      "response": {
+        "bids": [],
+        "asks": [
+          {
+            "price": 100,
+            "count": 5
+          }
+        ]
+      }
+    },
+    {
+      "section": "4 · LIMIT ORDERS AND ORDER BOOK",
+      "name": "Bids are sorted highest price first",
+      "passed": true,
+      "duration_ms": 0.14,
+      "response": {
+        "bids": [
+          {
+            "price": 100,
+            "count": 1
+          },
+          {
+            "price": 90,
+            "count": 1
+          }
+        ],
+        "asks": []
+      }
+    },
+    {
+      "section": "4 · LIMIT ORDERS AND ORDER BOOK",
+      "name": "Asks are sorted lowest price first",
+      "passed": true,
+      "duration_ms": 0.08,
+      "response": {
+        "bids": [],
+        "asks": [
+          {
+            "price": 110,
+            "count": 1
+          },
+          {
+            "price": 120,
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "section": "5 · CORE MATCH LIFECYCLE — LIMIT ORDER, FILL AND POSITION",
+      "name": "Crossing buy and sell orders execute at maker price",
+      "passed": true,
+      "duration_ms": 0.37,
+      "response": {
+        "sell": {
+          "userId": "seller",
+          "market": "BTC_USD",
+          "side": "sell",
+          "price": 100,
+          "quantity": 1,
+          "orderType": "limit",
+          "leverage": 10,
+          "orderId": "a275e50f-436b-4aa5-9977-318a6b490da6",
+          "filledQuantity": 1,
+          "lockedPricePerUnit": 100,
+          "reduceOnly": false,
+          "fills": [
+            {
+              "makerOrderId": "a275e50f-436b-4aa5-9977-318a6b490da6",
+              "takerOrderId": "1dd29677-903b-47fd-91bc-6dd288843254",
+              "price": 100,
+              "quantity": 1,
+              "timestamp": 1796392150405
+            }
+          ],
+          "status": "FILLED",
+          "timestamp": 1796392150405,
+          "avgPrice": 100
+        },
+        "buy": {
+          "userId": "buyer",
+          "market": "BTC_USD",
+          "side": "buy",
+          "price": 110,
+          "quantity": 1,
+          "orderType": "limit",
+          "leverage": 10,
+          "orderId": "1dd29677-903b-47fd-91bc-6dd288843254",
+          "filledQuantity": 1,
+          "lockedPricePerUnit": 110,
+          "reduceOnly": false,
+          "fills": [
+            {
+              "makerOrderId": "a275e50f-436b-4aa5-9977-318a6b490da6",
+              "takerOrderId": "1dd29677-903b-47fd-91bc-6dd288843254",
+              "price": 100,
+              "quantity": 1,
+              "timestamp": 1796392150405
+            }
+          ],
+          "status": "FILLED",
+          "timestamp": 1796392150405,
+          "avgPrice": 100
+        },
+        "buyerBalance": {
+          "balance": {
+            "USD": 990
+          },
+          "locked": {
+            "USD": 10
+          }
+        }
+      }
+    },
+    {
+      "section": "5 · CORE MATCH LIFECYCLE — LIMIT ORDER, FILL AND POSITION",
+      "name": "A filled trade creates a LONG for buyer and SHORT for seller",
+      "passed": true,
+      "duration_ms": 0.19,
+      "response": {
+        "long": {
+          "positionId": "872303e0-b6ff-4a2b-9fd8-ed0967392e9b",
+          "userId": "buyer",
+          "market": "BTC_USD",
+          "side": "LONG",
+          "size": 1,
+          "leverage": 10,
+          "entryPrice": 100,
+          "margin": 10,
+          "liquidationPrice": 90,
+          "status": "OPEN",
+          "timestamp": 1796392150406
+        },
+        "short": {
+          "positionId": "bd00d0d2-1d9b-4a9b-85c2-8cc50ee326e6",
+          "userId": "seller",
+          "market": "BTC_USD",
+          "side": "SHORT",
+          "size": 1,
+          "leverage": 10,
+          "entryPrice": 100,
+          "margin": 10,
+          "liquidationPrice": 110.00000000000001,
+          "status": "OPEN",
+          "timestamp": 1796392150406
+        }
+      }
+    },
+    {
+      "section": "5 · CORE MATCH LIFECYCLE — LIMIT ORDER, FILL AND POSITION",
+      "name": "Both maker and taker record the fill",
+      "passed": true,
+      "duration_ms": 0.33,
+      "response": {
+        "maker": {
+          "userId": "seller",
+          "market": "BTC_USD",
+          "side": "sell",
+          "price": 100,
+          "quantity": 1,
+          "orderType": "limit",
+          "leverage": 10,
+          "orderId": "aa07e54c-0a33-4162-b11e-a03db631825c",
+          "filledQuantity": 1,
+          "lockedPricePerUnit": 100,
+          "reduceOnly": false,
+          "fills": [
+            {
+              "makerOrderId": "aa07e54c-0a33-4162-b11e-a03db631825c",
+              "takerOrderId": "fc47a442-50ba-4a21-8c22-dd4dca626e97",
+              "price": 100,
+              "quantity": 1,
+              "timestamp": 1796392150406
+            }
+          ],
+          "status": "FILLED",
+          "timestamp": 1796392150406,
+          "avgPrice": 100
+        },
+        "taker": {
+          "userId": "buyer",
+          "market": "BTC_USD",
+          "side": "buy",
+          "price": 100,
+          "quantity": 1,
+          "orderType": "limit",
+          "leverage": 10,
+          "orderId": "fc47a442-50ba-4a21-8c22-dd4dca626e97",
+          "filledQuantity": 1,
+          "lockedPricePerUnit": 100,
+          "reduceOnly": false,
+          "fills": [
+            {
+              "makerOrderId": "aa07e54c-0a33-4162-b11e-a03db631825c",
+              "takerOrderId": "fc47a442-50ba-4a21-8c22-dd4dca626e97",
+              "price": 100,
+              "quantity": 1,
+              "timestamp": 1796392150406
+            }
+          ],
+          "status": "FILLED",
+          "timestamp": 1796392150406,
+          "avgPrice": 100
+        }
+      }
+    },
+    {
+      "section": "5 · CORE MATCH LIFECYCLE — LIMIT ORDER, FILL AND POSITION",
+      "name": "A non-crossing limit order does not execute",
+      "passed": true,
+      "duration_ms": 0.16,
+      "response": {
+        "buy": {
+          "userId": "buyer",
+          "market": "BTC_USD",
+          "side": "buy",
+          "price": 110,
+          "quantity": 1,
+          "orderType": "limit",
+          "leverage": 10,
+          "orderId": "a0a93d80-886e-4d48-8475-54f5d70c6aaf",
+          "filledQuantity": 0,
+          "lockedPricePerUnit": 110,
+          "reduceOnly": false,
+          "fills": [],
+          "status": "OPEN",
+          "timestamp": 1796392150406,
+          "avgPrice": 0
+        },
+        "depth": {
+          "bids": [
+            {
+              "price": 110,
+              "count": 1
+            }
+          ],
+          "asks": [
+            {
+              "price": 120,
+              "count": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "section": "5 · CORE MATCH LIFECYCLE — LIMIT ORDER, FILL AND POSITION",
+      "name": "Matching selects the best ask price first",
+      "passed": true,
+      "duration_ms": 0.08,
+      "response": {
+        "buy": {
+          "userId": "buyer",
+          "market": "BTC_USD",
+          "side": "buy",
+          "price": 120,
+          "quantity": 1,
+          "orderType": "limit",
+          "leverage": 10,
+          "orderId": "8f333b4d-e4ae-4971-8de7-cb3bfee3f453",
+          "filledQuantity": 1,
+          "lockedPricePerUnit": 120,
+          "reduceOnly": false,
+          "fills": [
+            {
+              "makerOrderId": "2ccf0b78-8df7-4d08-a050-c380ac6dd7a9",
+              "takerOrderId": "8f333b4d-e4ae-4971-8de7-cb3bfee3f453",
+              "price": 100,
+              "quantity": 1,
+              "timestamp": 1796392150407
+            }
+          ],
+          "status": "FILLED",
+          "timestamp": 1796392150407,
+          "avgPrice": 100
+        },
+        "firstFill": {
+          "makerOrderId": "2ccf0b78-8df7-4d08-a050-c380ac6dd7a9",
+          "takerOrderId": "8f333b4d-e4ae-4971-8de7-cb3bfee3f453",
+          "price": 100,
+          "quantity": 1,
+          "timestamp": 1796392150407
+        }
+      }
+    },
+    {
+      "section": "5 · CORE MATCH LIFECYCLE — LIMIT ORDER, FILL AND POSITION",
+      "name": "A partially filled maker order remains in the book with remaining quantity",
+      "passed": true,
+      "duration_ms": 0.16,
+      "response": {
+        "order": {
+          "userId": "seller",
+          "market": "BTC_USD",
+          "side": "sell",
+          "price": 100,
+          "quantity": 3,
+          "orderType": "limit",
+          "leverage": 10,
+          "orderId": "dbd5375e-a7e6-467b-8d6a-62a9503ef8c3",
+          "filledQuantity": 1,
+          "lockedPricePerUnit": 100,
+          "reduceOnly": false,
+          "fills": [
+            {
+              "makerOrderId": "dbd5375e-a7e6-467b-8d6a-62a9503ef8c3",
+              "takerOrderId": "0781497f-1392-485d-a453-a7782c0c06db",
+              "price": 100,
+              "quantity": 1,
+              "timestamp": 1796392150407
+            }
+          ],
+          "status": "PARTIALLY_FILLED",
+          "timestamp": 1796392150407,
+          "avgPrice": 100
+        },
+        "depth": {
+          "bids": [],
+          "asks": [
+            {
+              "price": 100,
+              "count": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "section": "5 · CORE MATCH LIFECYCLE — LIMIT ORDER, FILL AND POSITION",
+      "name": "A partially filled maker order can later become FILLED",
+      "passed": true,
+      "duration_ms": 0.28,
+      "response": {
+        "userId": "seller",
+        "market": "BTC_USD",
+        "side": "sell",
+        "price": 100,
+        "quantity": 3,
+        "orderType": "limit",
+        "leverage": 10,
+        "orderId": "288dd78d-24f5-439b-b1c1-64645fc45e33",
+        "filledQuantity": 3,
+        "lockedPricePerUnit": 100,
+        "reduceOnly": false,
+        "fills": [
+          {
+            "makerOrderId": "288dd78d-24f5-439b-b1c1-64645fc45e33",
+            "takerOrderId": "03ef32cb-19ce-4a54-8a5a-c9827f2810d7",
+            "price": 100,
+            "quantity": 1,
+            "timestamp": 1796392150407
+          },
+          {
+            "makerOrderId": "288dd78d-24f5-439b-b1c1-64645fc45e33",
+            "takerOrderId": "a4691412-e7a1-4a1d-aa58-598bf975912d",
+            "price": 100,
+            "quantity": 2,
+            "timestamp": 1796392150407
+          }
+        ],
+        "status": "FILLED",
+        "timestamp": 1796392150407,
+        "avgPrice": 100
+      }
+    },
+    {
+      "section": "5 · CORE MATCH LIFECYCLE — LIMIT ORDER, FILL AND POSITION",
+      "name": "Taker average price is weighted across multiple fills",
+      "passed": true,
+      "duration_ms": 0.16,
+      "response": {
+        "avgPrice": 105,
+        "fills": [
+          {
+            "makerOrderId": "21c94db9-c1b1-464e-a6d0-538d0fe1efbb",
+            "takerOrderId": "876f8fca-7827-48b6-b5ab-7e82fbafde17",
+            "price": 100,
+            "quantity": 1,
+            "timestamp": 1796392150407
+          },
+          {
+            "makerOrderId": "4d82add0-358b-45e1-9c71-f3f11c014ecd",
+            "takerOrderId": "876f8fca-7827-48b6-b5ab-7e82fbafde17",
+            "price": 110,
+            "quantity": 1,
+            "timestamp": 1796392150407
+          }
+        ]
+      }
+    },
+    {
+      "section": "5 · CORE MATCH LIFECYCLE — LIMIT ORDER, FILL AND POSITION",
+      "name": "Self-trade is prevented and taker remainder is cancelled",
+      "passed": true,
+      "duration_ms": 0.3,
+      "response": {
+        "maker": {
+          "userId": "alice",
+          "market": "BTC_USD",
+          "side": "sell",
+          "price": 100,
+          "quantity": 1,
+          "orderType": "limit",
+          "leverage": 10,
+          "orderId": "1a05e911-1154-4f32-b748-26d3cf80e518",
+          "filledQuantity": 0,
+          "lockedPricePerUnit": 100,
+          "reduceOnly": false,
+          "fills": [],
+          "status": "OPEN",
+          "timestamp": 1796392150408,
+          "avgPrice": 0
+        },
+        "taker": {
+          "userId": "alice",
+          "market": "BTC_USD",
+          "side": "buy",
+          "price": 110,
+          "quantity": 1,
+          "orderType": "limit",
+          "leverage": 10,
+          "orderId": "1ae232e7-06f5-4106-9ba6-4d7a86cc2137",
+          "filledQuantity": 0,
+          "lockedPricePerUnit": 110,
+          "reduceOnly": false,
+          "fills": [],
+          "status": "CANCELLED",
+          "timestamp": 1796392150408,
+          "avgPrice": 0
+        },
+        "balance": {
+          "balance": {
+            "USD": 990
+          },
+          "locked": {
+            "USD": 10
+          }
+        }
+      }
+    },
+    {
+      "section": "6 · ORDER RETRIEVAL AND OWNERSHIP",
+      "name": "Retrieve an order belonging to its owner",
+      "passed": true,
+      "duration_ms": 0.11,
+      "response": {
+        "userId": "alice",
+        "market": "BTC_USD",
+        "side": "buy",
+        "price": 100,
+        "quantity": 1,
+        "orderType": "limit",
+        "leverage": 10,
+        "orderId": "0a4216bb-3248-48ed-b2cf-76e0517e8ca6",
+        "filledQuantity": 0,
+        "lockedPricePerUnit": 100,
+        "reduceOnly": false,
+        "fills": [],
+        "status": "OPEN",
+        "timestamp": 1796392150408,
+        "avgPrice": 0
+      }
+    },
+    {
+      "section": "6 · ORDER RETRIEVAL AND OWNERSHIP",
+      "name": "Reject retrieval of a nonexistent order",
+      "passed": true,
+      "duration_ms": 0.09,
+      "response": {
+        "error": "order not found"
+      }
+    },
+    {
+      "section": "6 · ORDER RETRIEVAL AND OWNERSHIP",
+      "name": "Reject retrieval of another user's order",
+      "passed": true,
+      "duration_ms": 0.11,
+      "response": {
+        "error": "order not found"
+      }
+    },
+    {
+      "section": "7 · CANCELLATION AND MARGIN RELEASE",
+      "name": "Cancel an OPEN order, remove it from depth and unlock all remaining margin",
+      "passed": true,
+      "duration_ms": 0.36,
+      "response": {
+        "cancelled": {
+          "userId": "alice",
+          "market": "BTC_USD",
+          "side": "buy",
+          "price": 100,
+          "quantity": 2,
+          "orderType": "limit",
+          "leverage": 10,
+          "orderId": "d4326ad5-3baf-45f3-acae-1ef02224065a",
+          "filledQuantity": 0,
+          "lockedPricePerUnit": 100,
+          "reduceOnly": false,
+          "fills": [],
+          "status": "CANCELLED",
+          "timestamp": 1796392150409,
+          "avgPrice": 0
+        },
+        "balance": {
+          "balance": {
+            "USD": 1000
+          },
+          "locked": {
+            "USD": 0
+          }
+        }
+      }
+    },
+    {
+      "section": "7 · CANCELLATION AND MARGIN RELEASE",
+      "name": "Reject cancellation of a nonexistent order",
+      "passed": true,
+      "duration_ms": 0.05,
+      "response": {
+        "error": "order not found"
+      }
+    },
+    {
+      "section": "7 · CANCELLATION AND MARGIN RELEASE",
+      "name": "Reject cancellation by a user who does not own the order",
+      "passed": true,
+      "duration_ms": 0.07,
+      "response": {
+        "error": "unauthorized order cancellation"
+      }
+    },
+    {
+      "section": "7 · CANCELLATION AND MARGIN RELEASE",
+      "name": "Reject cancellation with a different market",
+      "passed": true,
+      "duration_ms": 0.11,
+      "response": {
+        "error": "order market mismatch"
+      }
+    },
+    {
+      "section": "7 · CANCELLATION AND MARGIN RELEASE",
+      "name": "Reject double cancellation",
+      "passed": true,
+      "duration_ms": 0.09,
+      "response": {
+        "error": "order cannot be cancelled (status: CANCELLED)"
+      }
+    },
+    {
+      "section": "7 · CANCELLATION AND MARGIN RELEASE",
+      "name": "Reject cancellation of a FILLED order",
+      "passed": true,
+      "duration_ms": 0.14,
+      "response": {
+        "error": "order cannot be cancelled (status: FILLED)"
+      }
+    },
+    {
+      "section": "7 · CANCELLATION AND MARGIN RELEASE",
+      "name": "Cancel a partially filled order and unlock only unfilled margin",
+      "passed": true,
+      "duration_ms": 0.17,
+      "response": {
+        "cancelled": {
+          "userId": "seller",
+          "market": "BTC_USD",
+          "side": "sell",
+          "price": 100,
+          "quantity": 3,
+          "orderType": "limit",
+          "leverage": 10,
+          "orderId": "6db3ec9b-40ec-49a2-9c91-6d9c21beea63",
+          "filledQuantity": 1,
+          "lockedPricePerUnit": 100,
+          "reduceOnly": false,
+          "fills": [
+            {
+              "makerOrderId": "6db3ec9b-40ec-49a2-9c91-6d9c21beea63",
+              "takerOrderId": "88248b24-993c-4976-a9fb-0cb76f9428f8",
+              "price": 100,
+              "quantity": 1,
+              "timestamp": 1796392150410
+            }
+          ],
+          "status": "PARTIALLY_CANCELLED",
+          "timestamp": 1796392150410,
+          "avgPrice": 100
+        },
+        "balance": {
+          "balance": {
+            "USD": 990
+          },
+          "locked": {
+            "USD": 10
+          }
+        }
+      }
+    },
+    {
+      "section": "8 · MARKET ORDER EDGE CASES",
+      "name": "Market buy with empty ask book is cancelled and margin is returned",
+      "passed": true,
+      "duration_ms": 0.14,
+      "response": {
+        "order": {
+          "userId": "alice",
+          "market": "BTC_USD",
+          "side": "buy",
+          "price": 100,
+          "quantity": 1,
+          "orderType": "market",
+          "leverage": 10,
+          "orderId": "b91d940d-f093-4e4d-8fde-e708f4540ac4",
+          "filledQuantity": 0,
+          "lockedPricePerUnit": 100,
+          "reduceOnly": false,
+          "fills": [],
+          "status": "CANCELLED",
+          "timestamp": 1796392150410,
+          "avgPrice": 0
+        },
+        "balance": {
+          "balance": {
+            "USD": 1000
+          },
+          "locked": {
+            "USD": 0
+          }
+        }
+      }
+    },
+    {
+      "section": "8 · MARKET ORDER EDGE CASES",
+      "name": "Market sell with empty bid book is cancelled and margin is returned",
+      "passed": true,
+      "duration_ms": 0.11,
+      "response": {
+        "order": {
+          "userId": "alice",
+          "market": "BTC_USD",
+          "side": "sell",
+          "price": 100,
+          "quantity": 1,
+          "orderType": "market",
+          "leverage": 10,
+          "orderId": "b6e260fd-3b23-4508-bb02-1215b740a632",
+          "filledQuantity": 0,
+          "lockedPricePerUnit": 100,
+          "reduceOnly": false,
+          "fills": [],
+          "status": "CANCELLED",
+          "timestamp": 1796392150410,
+          "avgPrice": 0
+        },
+        "balance": {
+          "balance": {
+            "USD": 1000
+          },
+          "locked": {
+            "USD": 0
+          }
+        }
+      }
+    },
+    {
+      "section": "8 · MARKET ORDER EDGE CASES",
+      "name": "Market buy partially fills and cancels its unfilled remainder",
+      "passed": true,
+      "duration_ms": 0.12,
+      "response": {
+        "order": {
+          "userId": "buyer",
+          "market": "BTC_USD",
+          "side": "buy",
+          "price": 110,
+          "quantity": 3,
+          "orderType": "market",
+          "leverage": 10,
+          "orderId": "ab2f70c8-f3ff-4fb9-9069-f43d2fb7350f",
+          "filledQuantity": 1,
+          "lockedPricePerUnit": 110,
+          "reduceOnly": false,
+          "fills": [
+            {
+              "makerOrderId": "7c403b14-3a74-4cb1-a794-f44f506c5a81",
+              "takerOrderId": "ab2f70c8-f3ff-4fb9-9069-f43d2fb7350f",
+              "price": 100,
+              "quantity": 1,
+              "timestamp": 1796392150410
+            }
+          ],
+          "status": "PARTIALLY_CANCELLED",
+          "timestamp": 1796392150410,
+          "avgPrice": 100
+        },
+        "balance": {
+          "balance": {
+            "USD": 990
+          },
+          "locked": {
+            "USD": 10
+          }
+        }
+      }
+    },
+    {
+      "section": "8 · MARKET ORDER EDGE CASES",
+      "name": "Market sell partially fills and cancels its unfilled remainder",
+      "passed": true,
+      "duration_ms": 0.26,
+      "response": {
+        "order": {
+          "userId": "seller",
+          "market": "BTC_USD",
+          "side": "sell",
+          "price": 90,
+          "quantity": 3,
+          "orderType": "market",
+          "leverage": 10,
+          "orderId": "82be61aa-6a6d-4b97-827f-6b78df9a0c37",
+          "filledQuantity": 1,
+          "lockedPricePerUnit": 100,
+          "reduceOnly": false,
+          "fills": [
+            {
+              "makerOrderId": "ea93519b-d5e3-4c66-8d76-ffd1373280fe",
+              "takerOrderId": "82be61aa-6a6d-4b97-827f-6b78df9a0c37",
+              "price": 100,
+              "quantity": 1,
+              "timestamp": 1796392150411
+            }
+          ],
+          "status": "PARTIALLY_CANCELLED",
+          "timestamp": 1796392150411,
+          "avgPrice": 100
+        },
+        "balance": {
+          "balance": {
+            "USD": 990
+          },
+          "locked": {
+            "USD": 10
+          }
+        }
+      }
+    },
+    {
+      "section": "9 · POSITION CREATION AND MANAGEMENT",
+      "name": "LONG position has expected side, size, margin and liquidation price",
+      "passed": true,
+      "duration_ms": 0.15,
+      "response": {
+        "positionId": "2b97c8c2-6223-4038-80a4-272d4f6017c1",
+        "userId": "alice",
+        "market": "BTC_USD",
+        "side": "LONG",
+        "size": 2,
+        "leverage": 10,
+        "entryPrice": 100,
+        "margin": 20,
+        "liquidationPrice": 90,
+        "status": "OPEN",
+        "timestamp": 1796392150411
+      }
+    },
+    {
+      "section": "9 · POSITION CREATION AND MANAGEMENT",
+      "name": "SHORT position has expected side, size, margin and liquidation price",
+      "passed": true,
+      "duration_ms": 0.12,
+      "response": {
+        "positionId": "8a7bbbe8-b089-43cd-b8f3-ed974a4f8087",
+        "userId": "alice",
+        "market": "BTC_USD",
+        "side": "SHORT",
+        "size": 2,
+        "leverage": 10,
+        "entryPrice": 100,
+        "margin": 20,
+        "liquidationPrice": 110.00000000000001,
+        "status": "OPEN",
+        "timestamp": 1796392150411
+      }
+    },
+    {
+      "section": "9 · POSITION CREATION AND MANAGEMENT",
+      "name": "Adding to a LONG updates size, weighted entry price and margin",
+      "passed": true,
+      "duration_ms": 0.11,
+      "response": {
+        "positionId": "785ad17c-0f57-4dbf-a16d-798e0b459af7",
+        "userId": "alice",
+        "market": "BTC_USD",
+        "side": "LONG",
+        "size": 2,
+        "leverage": 10,
+        "entryPrice": 110,
+        "margin": 22,
+        "liquidationPrice": 99,
+        "status": "OPEN",
+        "timestamp": 1796392150411
+      }
+    },
+    {
+      "section": "9 · POSITION CREATION AND MANAGEMENT",
+      "name": "Partially closing a LONG realizes PnL and leaves remaining position open",
+      "passed": true,
+      "duration_ms": 0.26,
+      "response": {
+        "closeOrder": {
+          "userId": "alice",
+          "market": "BTC_USD",
+          "side": "sell",
+          "price": 120,
+          "quantity": 1,
+          "orderType": "limit",
+          "leverage": 10,
+          "orderId": "346f7f8a-5f14-4c82-805c-4749671b896e",
+          "filledQuantity": 1,
+          "lockedPricePerUnit": 120,
+          "reduceOnly": false,
+          "fills": [
+            {
+              "makerOrderId": "08caec7c-056d-4c9b-881b-c11f3bac02cc",
+              "takerOrderId": "346f7f8a-5f14-4c82-805c-4749671b896e",
+              "price": 120,
+              "quantity": 1,
+              "timestamp": 1796392150412
+            }
+          ],
+          "status": "FILLED",
+          "timestamp": 1796392150412,
+          "avgPrice": 120
+        },
+        "position": {
+          "positionId": "1b574311-f8c7-433d-ac1a-ea51731d7acc",
+          "userId": "alice",
+          "market": "BTC_USD",
+          "side": "LONG",
+          "size": 1,
+          "leverage": 10,
+          "entryPrice": 100,
+          "margin": 10,
+          "liquidationPrice": 90,
+          "status": "OPEN",
+          "timestamp": 1796392150412
+        },
+        "balance": {
+          "balance": {
+            "USD": 1010
+          },
+          "locked": {
+            "USD": 10
+          }
+        }
+      }
+    },
+    {
+      "section": "9 · POSITION CREATION AND MANAGEMENT",
+      "name": "Completely closing a LONG removes the open position and releases margin",
+      "passed": true,
+      "duration_ms": 0.23,
+      "response": {
+        "closeOrder": {
+          "userId": "alice",
+          "market": "BTC_USD",
+          "side": "sell",
+          "price": 120,
+          "quantity": 2,
+          "orderType": "limit",
+          "leverage": 10,
+          "orderId": "b3bf5341-d466-4797-9294-07bd82504e4a",
+          "filledQuantity": 2,
+          "lockedPricePerUnit": 120,
+          "reduceOnly": false,
+          "fills": [
+            {
+              "makerOrderId": "7db98297-94e0-4aa0-83b1-1ec43611902e",
+              "takerOrderId": "b3bf5341-d466-4797-9294-07bd82504e4a",
+              "price": 120,
+              "quantity": 2,
+              "timestamp": 1796392150412
+            }
+          ],
+          "status": "FILLED",
+          "timestamp": 1796392150412,
+          "avgPrice": 120
+        },
+        "balance": {
+          "balance": {
+            "USD": 1040
+          },
+          "locked": {
+            "USD": 0
+          }
+        }
+      }
+    },
+    {
+      "section": "9 · POSITION CREATION AND MANAGEMENT",
+      "name": "An opposite-side order larger than a LONG closes it and flips to SHORT",
+      "passed": true,
+      "duration_ms": 0.24,
+      "response": {
+        "flipOrder": {
+          "userId": "alice",
+          "market": "BTC_USD",
+          "side": "sell",
+          "price": 120,
+          "quantity": 2,
+          "orderType": "limit",
+          "leverage": 10,
+          "orderId": "2f48e4e0-fd2a-4103-82b4-7ffc0f04c453",
+          "filledQuantity": 2,
+          "lockedPricePerUnit": 120,
+          "reduceOnly": false,
+          "fills": [
+            {
+              "makerOrderId": "efcdf0e5-cd23-4bd4-85e6-d264477b4a21",
+              "takerOrderId": "2f48e4e0-fd2a-4103-82b4-7ffc0f04c453",
+              "price": 120,
+              "quantity": 2,
+              "timestamp": 1796392150412
+            }
+          ],
+          "status": "FILLED",
+          "timestamp": 1796392150412,
+          "avgPrice": 120
+        },
+        "position": {
+          "positionId": "8acc53f4-2d23-4cd0-9518-946a598632df",
+          "userId": "alice",
+          "market": "BTC_USD",
+          "side": "SHORT",
+          "size": 1,
+          "leverage": 10,
+          "entryPrice": 120,
+          "margin": 12,
+          "liquidationPrice": 132,
+          "status": "OPEN",
+          "timestamp": 1796392150412
+        },
+        "balance": {
+          "balance": {
+            "USD": 1008
+          },
+          "locked": {
+            "USD": 12
+          }
+        }
+      }
+    },
+    {
+      "section": "9 · POSITION CREATION AND MANAGEMENT",
+      "name": "getPosition rejects a user with no open position",
+      "passed": true,
+      "duration_ms": 0.04,
+      "response": {
+        "error": "no position found in market BTC_USD for user alice"
+      }
+    },
+    {
+      "section": "9 · POSITION CREATION AND MANAGEMENT",
+      "name": "getPosition rejects an invalid market",
+      "passed": true,
+      "duration_ms": 0.05,
+      "response": {
+        "error": "invalid perps market"
+      }
+    },
+    {
+      "section": "9 · POSITION CREATION AND MANAGEMENT",
+      "name": "getUserPosition returns all open positions for that user",
+      "passed": true,
+      "duration_ms": 0.09,
+      "response": [
+        {
+          "positionId": "0d145097-8b0b-4332-a3ad-ce6964cb12b7",
+          "userId": "alice",
+          "market": "BTC_USD",
+          "side": "LONG",
+          "size": 1,
+          "leverage": 10,
+          "entryPrice": 100,
+          "margin": 10,
+          "liquidationPrice": 90,
+          "status": "OPEN",
+          "timestamp": 1796392150413
+        }
+      ]
+    },
+    {
+      "section": "9 · POSITION CREATION AND MANAGEMENT",
+      "name": "getUserBalance returns available and locked balances",
+      "passed": true,
+      "duration_ms": 0.07,
+      "response": {
+        "balance": {
+          "USD": 980
+        },
+        "locked": {
+          "USD": 20
+        }
+      }
+    },
+    {
+      "section": "10 · REDUCE-ONLY ORDER VALIDATION AND EXECUTION",
+      "name": "Reject reduce-only order when user has no position",
+      "passed": true,
+      "duration_ms": 0.06,
+      "response": {
+        "error": "reduce-only requires an existing position on the opposite side"
+      }
+    },
+    {
+      "section": "10 · REDUCE-ONLY ORDER VALIDATION AND EXECUTION",
+      "name": "Reject reduce-only order that would increase a LONG",
+      "passed": true,
+      "duration_ms": 0.05,
+      "response": {
+        "error": "reduce-only requires an existing position on the opposite side"
+      }
+    },
+    {
+      "section": "10 · REDUCE-ONLY ORDER VALIDATION AND EXECUTION",
+      "name": "Reject reduce-only quantity greater than the open position",
+      "passed": true,
+      "duration_ms": 0.19,
+      "response": {
+        "error": "reduce-only quantity exceeds available position size"
+      }
+    },
+    {
+      "section": "10 · REDUCE-ONLY ORDER VALIDATION AND EXECUTION",
+      "name": "Reduce-only order does not lock additional margin",
+      "passed": true,
+      "duration_ms": 0.21,
+      "response": {
+        "order": {
+          "userId": "alice",
+          "market": "BTC_USD",
+          "side": "sell",
+          "price": 120,
+          "quantity": 1,
+          "orderType": "limit",
+          "leverage": 10,
+          "reduceOnly": true,
+          "orderId": "accc8ef6-86d8-4fb0-a9dc-9bdc5796bee3",
+          "filledQuantity": 0,
+          "lockedPricePerUnit": 0,
+          "fills": [],
+          "status": "OPEN",
+          "timestamp": 1796392150413,
+          "avgPrice": 0
+        },
+        "before": {
+          "balance": {
+            "USD": 980
+          },
+          "locked": {
+            "USD": 20
+          }
+        },
+        "after": {
+          "balance": {
+            "USD": 980
+          },
+          "locked": {
+            "USD": 20
+          }
+        }
+      }
+    },
+    {
+      "section": "10 · REDUCE-ONLY ORDER VALIDATION AND EXECUTION",
+      "name": "Reject multiple pending reduce-only orders that exceed position size",
+      "passed": true,
+      "duration_ms": 0.17,
+      "response": {
+        "error": "reduce-only quantity exceeds available position size"
+      }
+    },
+    {
+      "section": "10 · REDUCE-ONLY ORDER VALIDATION AND EXECUTION",
+      "name": "A reduce-only sell partially reduces a LONG position",
+      "passed": true,
+      "duration_ms": 0.2,
+      "response": {
+        "reduceOrder": {
+          "userId": "alice",
+          "market": "BTC_USD",
+          "side": "sell",
+          "price": 120,
+          "quantity": 1,
+          "orderType": "limit",
+          "leverage": 10,
+          "reduceOnly": true,
+          "orderId": "1a14e4c0-c009-4aa0-900a-23a5c599d02b",
+          "filledQuantity": 1,
+          "lockedPricePerUnit": 0,
+          "fills": [
+            {
+              "makerOrderId": "1a14e4c0-c009-4aa0-900a-23a5c599d02b",
+              "takerOrderId": "19f181c5-d985-4a95-9d54-2ac410508aec",
+              "price": 120,
+              "quantity": 1,
+              "timestamp": 1796392150414
+            }
+          ],
+          "status": "FILLED",
+          "timestamp": 1796392150414,
+          "avgPrice": 120
+        },
+        "position": {
+          "positionId": "02c366ea-7f4e-416c-b57f-f8e544d8a845",
+          "userId": "alice",
+          "market": "BTC_USD",
+          "side": "LONG",
+          "size": 1,
+          "leverage": 10,
+          "entryPrice": 100,
+          "margin": 10,
+          "liquidationPrice": 90,
+          "status": "OPEN",
+          "timestamp": 1796392150414
+        },
+        "balance": {
+          "balance": {
+            "USD": 1010
+          },
+          "locked": {
+            "USD": 10
+          }
+        }
+      }
+    },
+    {
+      "section": "10 · REDUCE-ONLY ORDER VALIDATION AND EXECUTION",
+      "name": "A reduce-only order cannot flip a position",
+      "passed": true,
+      "duration_ms": 0.09,
+      "response": {
+        "error": "reduce-only quantity exceeds available position size"
+      }
+    },
+    {
+      "section": "10 · REDUCE-ONLY ORDER VALIDATION AND EXECUTION",
+      "name": "Partially filled reduce-only maker order remains valid for remaining position size",
+      "passed": true,
+      "duration_ms": 0.16,
+      "response": {
+        "order": {
+          "userId": "alice",
+          "market": "BTC_USD",
+          "side": "sell",
+          "price": 120,
+          "quantity": 2,
+          "orderType": "limit",
+          "leverage": 10,
+          "reduceOnly": true,
+          "orderId": "7b417c27-e6d6-45b9-95c2-161e37c00123",
+          "filledQuantity": 1,
+          "lockedPricePerUnit": 0,
+          "fills": [
+            {
+              "makerOrderId": "7b417c27-e6d6-45b9-95c2-161e37c00123",
+              "takerOrderId": "6f79197d-62e7-4359-b16f-9cae5bff8e60",
+              "price": 120,
+              "quantity": 1,
+              "timestamp": 1796392150414
+            }
+          ],
+          "status": "PARTIALLY_FILLED",
+          "timestamp": 1796392150414,
+          "avgPrice": 120
+        },
+        "position": {
+          "positionId": "26d737b6-a86f-471c-8891-4bbf58213e8a",
+          "userId": "alice",
+          "market": "BTC_USD",
+          "side": "LONG",
+          "size": 1,
+          "leverage": 10,
+          "entryPrice": 100,
+          "margin": 10,
+          "liquidationPrice": 90,
+          "status": "OPEN",
+          "timestamp": 1796392150414
+        }
+      }
+    },
+    {
+      "section": "11 · LIQUIDATION",
+      "name": "LONG is not liquidated before its liquidation price",
+      "passed": true,
+      "duration_ms": 0.15,
+      "response": {
+        "positionId": "ad4f1eca-b4e5-4ff9-b9ad-528387068bfc",
+        "userId": "alice",
+        "market": "BTC_USD",
+        "side": "LONG",
+        "size": 1,
+        "leverage": 10,
+        "entryPrice": 100,
+        "margin": 10,
+        "liquidationPrice": 90,
+        "status": "OPEN",
+        "timestamp": 1796392150414
+      }
+    },
+    {
+      "section": "11 · LIQUIDATION",
+      "name": "LONG is liquidated when mark price reaches liquidation price",
+      "passed": true,
+      "duration_ms": 0.16,
+      "response": {
+        "balance": {
+          "USD": 990
+        },
+        "locked": {
+          "USD": 0
+        }
+      }
+    },
+    {
+      "section": "11 · LIQUIDATION",
+      "name": "SHORT is not liquidated before its liquidation price",
+      "passed": true,
+      "duration_ms": 0.09,
+      "response": {
+        "positionId": "2cc06105-34e4-4d11-82fd-82d2afc56d28",
+        "userId": "alice",
+        "market": "BTC_USD",
+        "side": "SHORT",
+        "size": 1,
+        "leverage": 10,
+        "entryPrice": 100,
+        "margin": 10,
+        "liquidationPrice": 110.00000000000001,
+        "status": "OPEN",
+        "timestamp": 1796392150415
+      }
+    },
+    {
+      "section": "11 · LIQUIDATION",
+      "name": "SHORT is liquidated when mark price reaches liquidation price",
+      "passed": true,
+      "duration_ms": 0.11,
+      "response": {
+        "balance": {
+          "USD": 990
+        },
+        "locked": {
+          "USD": 0
+        }
+      }
+    },
+    {
+      "section": "11 · LIQUIDATION",
+      "name": "Reject liquidation for unsupported market",
+      "passed": true,
+      "duration_ms": 0.06,
+      "response": {
+        "error": "invalid market"
+      }
+    },
+    {
+      "section": "11 · LIQUIDATION",
+      "name": "Reject zero mark price",
+      "passed": true,
+      "duration_ms": 0.04,
+      "response": {
+        "error": "invalid mark price"
+      }
+    },
+    {
+      "section": "11 · LIQUIDATION",
+      "name": "Reject negative mark price",
+      "passed": true,
+      "duration_ms": 0.04,
+      "response": {
+        "error": "invalid mark price"
+      }
+    },
+    {
+      "section": "11 · LIQUIDATION",
+      "name": "Liquidation cancels user's pending orders and releases their reserved margin",
+      "passed": true,
+      "duration_ms": 0.11,
+      "response": {
+        "pendingOrder": {
+          "userId": "alice",
+          "market": "BTC_USD",
+          "side": "buy",
+          "price": 80,
+          "quantity": 1,
+          "orderType": "limit",
+          "leverage": 10,
+          "orderId": "3a629971-2216-4689-b50a-a27d9f6004fc",
+          "filledQuantity": 0,
+          "lockedPricePerUnit": 80,
+          "reduceOnly": false,
+          "fills": [],
+          "status": "CANCELLED",
+          "timestamp": 1796392150415,
+          "avgPrice": 0
+        },
+        "balance": {
+          "balance": {
+            "USD": 990
+          },
+          "locked": {
+            "USD": 0
+          }
+        }
+      }
+    },
+    {
+      "section": "12 · ACCOUNTING AND FINAL STATE",
+      "name": "Filled position margin is reflected in locked balance",
+      "passed": true,
+      "duration_ms": 0.06,
+      "response": {
+        "buyer": {
+          "balance": {
+            "USD": 980
+          },
+          "locked": {
+            "USD": 20
+          }
+        },
+        "seller": {
+          "balance": {
+            "USD": 980
+          },
+          "locked": {
+            "USD": 20
+          }
+        }
+      }
+    },
+    {
+      "section": "12 · ACCOUNTING AND FINAL STATE",
+      "name": "A fully closed position leaves no locked margin",
+      "passed": true,
+      "duration_ms": 0.07,
+      "response": {
+        "balance": {
+          "USD": 1000
+        },
+        "locked": {
+          "USD": 0
+        }
+      }
+    },
+    {
+      "section": "12 · ACCOUNTING AND FINAL STATE",
+      "name": "A user with no positions receives an empty positions array",
+      "passed": true,
+      "duration_ms": 0.02,
+      "response": []
+    },
+    {
+      "section": "13 · ADDITIONAL POSITION SCENARIOS — SHORT, PNL AND POSITION FLIPS",
+      "name": "Adding to a SHORT updates size, weighted entry price and margin",
+      "passed": true,
+      "duration_ms": 0.07,
+      "response": {
+        "positionId": "36b12e56-451b-4966-a6ef-813bbc0597a3",
+        "userId": "alice",
+        "market": "BTC_USD",
+        "side": "SHORT",
+        "size": 2,
+        "leverage": 10,
+        "entryPrice": 90,
+        "margin": 18,
+        "liquidationPrice": 99.00000000000001,
+        "status": "OPEN",
+        "timestamp": 1796392150416
+      }
+    },
+    {
+      "section": "13 · ADDITIONAL POSITION SCENARIOS — SHORT, PNL AND POSITION FLIPS",
+      "name": "Partially closing a SHORT realizes profit and leaves remaining position open",
+      "passed": true,
+      "duration_ms": 0.08,
+      "response": {
+        "closeOrder": {
+          "userId": "alice",
+          "market": "BTC_USD",
+          "side": "buy",
+          "price": 80,
+          "quantity": 1,
+          "orderType": "limit",
+          "leverage": 10,
+          "orderId": "807a76dd-6c42-450d-8d83-1a8a1befe09a",
+          "filledQuantity": 1,
+          "lockedPricePerUnit": 80,
+          "reduceOnly": false,
+          "fills": [
+            {
+              "makerOrderId": "cfe605e6-c018-4a27-9a50-7eb150439e78",
+              "takerOrderId": "807a76dd-6c42-450d-8d83-1a8a1befe09a",
+              "price": 80,
+              "quantity": 1,
+              "timestamp": 1796392150416
+            }
+          ],
+          "status": "FILLED",
+          "timestamp": 1796392150416,
+          "avgPrice": 80
+        },
+        "position": {
+          "positionId": "5942093c-1d79-4b3b-8b31-0ef6ed4853c5",
+          "userId": "alice",
+          "market": "BTC_USD",
+          "side": "SHORT",
+          "size": 1,
+          "leverage": 10,
+          "entryPrice": 100,
+          "margin": 10,
+          "liquidationPrice": 110.00000000000001,
+          "status": "OPEN",
+          "timestamp": 1796392150416
+        },
+        "balance": {
+          "balance": {
+            "USD": 1010
+          },
+          "locked": {
+            "USD": 10
+          }
+        }
+      }
+    },
+    {
+      "section": "13 · ADDITIONAL POSITION SCENARIOS — SHORT, PNL AND POSITION FLIPS",
+      "name": "Completely closing a SHORT releases position margin",
+      "passed": true,
+      "duration_ms": 0.06,
+      "response": {
+        "closeOrder": {
+          "userId": "alice",
+          "market": "BTC_USD",
+          "side": "buy",
+          "price": 80,
+          "quantity": 2,
+          "orderType": "limit",
+          "leverage": 10,
+          "orderId": "772dad62-2701-4994-b8fe-2e9449a34b32",
+          "filledQuantity": 2,
+          "lockedPricePerUnit": 80,
+          "reduceOnly": false,
+          "fills": [
+            {
+              "makerOrderId": "36a1bee0-804f-493a-91db-bfee1a502191",
+              "takerOrderId": "772dad62-2701-4994-b8fe-2e9449a34b32",
+              "price": 80,
+              "quantity": 2,
+              "timestamp": 1796392150416
+            }
+          ],
+          "status": "FILLED",
+          "timestamp": 1796392150416,
+          "avgPrice": 80
+        },
+        "balance": {
+          "balance": {
+            "USD": 1040
+          },
+          "locked": {
+            "USD": 0
+          }
+        }
+      }
+    },
+    {
+      "section": "13 · ADDITIONAL POSITION SCENARIOS — SHORT, PNL AND POSITION FLIPS",
+      "name": "An opposite-side order larger than a SHORT closes it and flips to LONG",
+      "passed": true,
+      "duration_ms": 0.06,
+      "response": {
+        "flipOrder": {
+          "userId": "alice",
+          "market": "BTC_USD",
+          "side": "buy",
+          "price": 80,
+          "quantity": 2,
+          "orderType": "limit",
+          "leverage": 10,
+          "orderId": "52ff23d3-e431-4303-b3a5-005afd99a55e",
+          "filledQuantity": 2,
+          "lockedPricePerUnit": 80,
+          "reduceOnly": false,
+          "fills": [
+            {
+              "makerOrderId": "81662cb9-e98d-4cfd-af1c-772e1a7c9f02",
+              "takerOrderId": "52ff23d3-e431-4303-b3a5-005afd99a55e",
+              "price": 80,
+              "quantity": 2,
+              "timestamp": 1796392150416
+            }
+          ],
+          "status": "FILLED",
+          "timestamp": 1796392150416,
+          "avgPrice": 80
+        },
+        "position": {
+          "positionId": "c8c69de8-7662-438a-a9ab-c06f3f9d0068",
+          "userId": "alice",
+          "market": "BTC_USD",
+          "side": "LONG",
+          "size": 1,
+          "leverage": 10,
+          "entryPrice": 80,
+          "margin": 8,
+          "liquidationPrice": 72,
+          "status": "OPEN",
+          "timestamp": 1796392150416
+        }
+      }
+    },
+    {
+      "section": "13 · ADDITIONAL POSITION SCENARIOS — SHORT, PNL AND POSITION FLIPS",
+      "name": "A losing LONG close realizes the loss against released margin",
+      "passed": true,
+      "duration_ms": 0.07,
+      "response": {
+        "balance": {
+          "USD": 995
+        },
+        "locked": {
+          "USD": 0
+        }
+      }
+    },
+    {
+      "section": "13 · ADDITIONAL POSITION SCENARIOS — SHORT, PNL AND POSITION FLIPS",
+      "name": "A losing SHORT close realizes the loss against released margin",
+      "passed": true,
+      "duration_ms": 0.14,
+      "response": {
+        "balance": {
+          "USD": 995
+        },
+        "locked": {
+          "USD": 0
+        }
+      }
+    },
+    {
+      "section": "14 · REDUCE-ONLY SHORT AND CANCELLATION",
+      "name": "A reduce-only buy partially reduces a SHORT position",
+      "passed": true,
+      "duration_ms": 0.1,
+      "response": {
+        "reduceOrder": {
+          "userId": "alice",
+          "market": "BTC_USD",
+          "side": "buy",
+          "price": 80,
+          "quantity": 1,
+          "orderType": "limit",
+          "leverage": 10,
+          "reduceOnly": true,
+          "orderId": "68704d50-9cfd-46f0-8deb-4fc56a546fde",
+          "filledQuantity": 1,
+          "lockedPricePerUnit": 0,
+          "fills": [
+            {
+              "makerOrderId": "68704d50-9cfd-46f0-8deb-4fc56a546fde",
+              "takerOrderId": "897a6dc1-9485-40e1-8f78-56519f7c6eba",
+              "price": 80,
+              "quantity": 1,
+              "timestamp": 1796392150417
+            }
+          ],
+          "status": "FILLED",
+          "timestamp": 1796392150417,
+          "avgPrice": 80
+        },
+        "position": {
+          "positionId": "0cd0a2ec-5403-4023-9010-7212b6346b37",
+          "userId": "alice",
+          "market": "BTC_USD",
+          "side": "SHORT",
+          "size": 1,
+          "leverage": 10,
+          "entryPrice": 100,
+          "margin": 10,
+          "liquidationPrice": 110.00000000000001,
+          "status": "OPEN",
+          "timestamp": 1796392150417
+        }
+      }
+    },
+    {
+      "section": "14 · REDUCE-ONLY SHORT AND CANCELLATION",
+      "name": "A reduce-only buy can completely close a SHORT position",
+      "passed": true,
+      "duration_ms": 0.07,
+      "response": {
+        "reduceOrder": {
+          "userId": "alice",
+          "market": "BTC_USD",
+          "side": "buy",
+          "price": 80,
+          "quantity": 1,
+          "orderType": "limit",
+          "leverage": 10,
+          "reduceOnly": true,
+          "orderId": "b9731794-e45c-4f81-aef4-e1660c8a0d00",
+          "filledQuantity": 1,
+          "lockedPricePerUnit": 0,
+          "fills": [
+            {
+              "makerOrderId": "b9731794-e45c-4f81-aef4-e1660c8a0d00",
+              "takerOrderId": "5f1d1b53-bcb5-43d5-97ca-62dec4600c44",
+              "price": 80,
+              "quantity": 1,
+              "timestamp": 1796392150417
+            }
+          ],
+          "status": "FILLED",
+          "timestamp": 1796392150417,
+          "avgPrice": 80
+        },
+        "balance": {
+          "balance": {
+            "USD": 1020
+          },
+          "locked": {
+            "USD": 0
+          }
+        }
+      }
+    },
+    {
+      "section": "14 · REDUCE-ONLY SHORT AND CANCELLATION",
+      "name": "Cancelling a resting reduce-only order does not alter position margin",
+      "passed": true,
+      "duration_ms": 0.13,
+      "response": {
+        "cancelled": {
+          "userId": "alice",
+          "market": "BTC_USD",
+          "side": "sell",
+          "price": 120,
+          "quantity": 1,
+          "orderType": "limit",
+          "leverage": 10,
+          "reduceOnly": true,
+          "orderId": "9ae92fbc-1cd7-42f4-9712-5e6c150f1151",
+          "filledQuantity": 0,
+          "lockedPricePerUnit": 0,
+          "fills": [],
+          "status": "CANCELLED",
+          "timestamp": 1796392150417,
+          "avgPrice": 0
+        },
+        "balance": {
+          "balance": {
+            "USD": 990
+          },
+          "locked": {
+            "USD": 10
+          }
+        }
+      }
+    },
+    {
+      "section": "15 · MARKET ORDER FUNDS AND LIQUIDATION VALIDATION",
+      "name": "Reject a market order when its required margin exceeds available balance",
+      "passed": true,
+      "duration_ms": 0.05,
+      "response": {
+        "error": "not enough balance to place order"
+      }
+    },
+    {
+      "section": "15 · MARKET ORDER FUNDS AND LIQUIDATION VALIDATION",
+      "name": "Reject NaN mark price",
+      "passed": true,
+      "duration_ms": 0.04,
+      "response": {
+        "error": "invalid mark price"
+      }
+    },
+    {
+      "section": "15 · MARKET ORDER FUNDS AND LIQUIDATION VALIDATION",
+      "name": "Reject infinite mark price",
+      "passed": true,
+      "duration_ms": 0.05,
+      "response": {
+        "error": "invalid mark price"
+      }
+    },
+    {
+      "section": "15 · MARKET ORDER FUNDS AND LIQUIDATION VALIDATION",
+      "name": "SHORT liquidation triggers at its computed liquidation price",
+      "passed": true,
+      "duration_ms": 0.06,
+      "response": {
+        "liquidationPrice": 110.00000000000001,
+        "positions": []
+      }
+    }
+  ]
+}

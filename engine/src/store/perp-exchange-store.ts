@@ -24,7 +24,7 @@ type CreatePerpsOrderInput = Omit<
     reduceOnly?: boolean;
 };
 
-class PerpsExchangeStore {
+export class PerpsExchangeStore {
 
     private static readonly PERPS_MARKETS = [
         "BTC_USD",
