@@ -27,6 +27,7 @@
     "jsonwebtoken": "^9.0.3",
     "pg": "^8.23.1",
     "uuid": "^14.0.3",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "shared": "file:../shared"
   }
 }
