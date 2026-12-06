@@ -13,11 +13,11 @@ import type {
   perpsGetDepthRequest,
   getPositionRequestPerpsOnly,
   getUserPositionRequestPerpsOnly,
-} from "./types/engine-message";
+} from "../../shared";
 import { spotExchangeStore } from "./store/spot-exchange-store";
 import { perpsExchangeStore } from "./store/perp-exchange-store";
 
-export function handleEngineRequestforSpot(request: SpotEngineRequest): unknown {
+export function handleEngineRequestForSpot(request: SpotEngineRequest): unknown {
 
   switch (request.type) {
     case "create_order": {
@@ -50,7 +50,7 @@ export function handleEngineRequestforSpot(request: SpotEngineRequest): unknown 
     }
   }
 }
-export function handleEngineRequestforPerps( request : PerpsEngineRequest) : unknown{
+export function handleEngineRequestForPerps( request : PerpsEngineRequest) : unknown{
   switch(request.type){
     case "create_order": {
       const data = request.data as perpsCreateOrderRequest; // type assertion for create order request
@@ -58,7 +58,7 @@ export function handleEngineRequestforPerps( request : PerpsEngineRequest) : unk
     }
     case "cancel_order": {
       const data = request.data as perpsCancelOrderRequest; // type assertion for cancel order request
-      return perpsExchangeStore.cancelPerpsOrder(data.market, data.orderId);
+      return perpsExchangeStore.cancelPerpsOrder(data.market, data.orderId , data.userId);
     }
     case "get_order": {
       const data = request.data as perpsGetOrderRequest; // type assertion for get order request

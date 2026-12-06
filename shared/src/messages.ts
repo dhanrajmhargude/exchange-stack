@@ -48,7 +48,7 @@ export type depositRequestSpotOnly  = {
 
 // Perps-specific request data 
 export type perpsCreateOrderRequest         = baseCreateOrderRequest<{ leverage: number }>;
-export type perpsCancelOrderRequest         = baseCancelOrderRequest;
+export type perpsCancelOrderRequest         = baseCancelOrderRequest<{ userId: string }>;
 export type perpsGetOrderRequest            = baseGetOrderRequest;
 export type perpsGetDepthRequest            = baseGetDepthRequest;
 export type getPositionRequestPerpsOnly     = { userId: string; market: string };

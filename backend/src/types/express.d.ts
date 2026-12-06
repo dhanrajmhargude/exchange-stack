@@ -4,7 +4,7 @@ declare global {
     namespace Express {
         interface Request {
             userId: string;
-            queue?: "SPOT" | "PERPS";
+            queue: "SPOT" | "PERPS";
         }
     }
 }

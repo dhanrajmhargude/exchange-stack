@@ -2,7 +2,7 @@ import "dotenv/config"
 import express from "express"
 import { prisma } from "./db.js"  // .js using ensures the paths remain valid after compilation (avoid runtime module resolution issues)
 import { authRouter } from "./routes/auth-router.js";
-import { sendToEngine, sendResponseLoop } from "./utils/broker.js";
+import { sendToEngine, initBroker } from "./utils/broker.js";
 import { spotOrderRouter,perpsOrderRouter } from "./routes/order-routes.js";
 import { spotMarketRouter,perpsMarketRouter } from "./routes/market-router.js";
 import { spotUserRouter,perpsUserRouter } from "./routes/user-routes.js";
@@ -45,11 +45,11 @@ app.get("/debug/ping-engine", async (_req, res)=>{
    } 
 })
 
-app.listen(PORT , () => {
-    console.log(`Backebd is listening at : ${PORT}`);
-})
-
-sendResponseLoop().catch((err)=>{
-    console.error("response loop crashed:", err);
-    process.exit(1);
-});
+initBroker()
+    .then(() => {
+        app.listen(PORT, () => console.log(`backend ${process.env.BACKEND_INSTANCE_ID} listening @ PORT: ${PORT}`));
+    })
+    .catch((err) => {
+        console.error("broker init failed:", err);
+        process.exit(1);
+    });
