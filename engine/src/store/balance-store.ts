@@ -80,7 +80,7 @@ export class BalanceStore {
         currentBalance.set(asset , (currentBalance.get(asset)||0) + amount )
     }
 
-    public deductlocked(userId: string, asset: string, amount: number): void {
+    public deductLocked(userId: string, asset: string, amount: number): void {
         const currentLocked  = this.locked.get(userId);
 
         if (!currentLocked) {
