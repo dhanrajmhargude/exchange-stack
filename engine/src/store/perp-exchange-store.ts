@@ -6,7 +6,8 @@ import type {
 } from "../types/perps-exchange-store-types";
 import { randomUUID } from "crypto";
 import { balanceStore, BalanceStore } from "./balance-store";
-import { writeOrder, writeFill, writePosition, writeBalance } from "../db/writer.js";
+import { writeOrder, writeFill, writePosition, writeBalance , writeInsuranceFundEvent } from "../db/writer.js";
+import { INSURANCE_FUND_USER_ID } from "../constants.js";
 
 // Input type for order creation — excludes engine-computed fields; reduceOnly is optional (defaults false).
 type CreateOrderInput = Omit<
@@ -25,7 +26,8 @@ class PerpsExchangeStore {
   private static readonly PERPS_ASSETS = new Set<string>(
     this.PERPS_MARKETS.map((m) => m.split("_")[1]!),
   );
-
+    // Tracks the most recent mark price per market (used by settleFunding in Phase 3A)
+  private lastMarkPrice = new Map<string, number>();
   private static readonly MAX_LEVERAGE = 125;
 
   private calculateLiquidationPrice(
@@ -38,6 +40,17 @@ class PerpsExchangeStore {
     } else {
       return entryPrice * (1 + 1 / leverage);
     }
+  }
+  private computeBankruptcyPrice(
+    side: "LONG" | "SHORT",
+    entryPrice: number,
+    leverage: number,
+  ): number {
+    // Bankruptcy price = price at which margin = 0.
+    // In our model liq_price == bankruptcy_price (no maintenance margin buffer).
+    return side === "LONG"
+      ? entryPrice * (1 - 1 / leverage)
+      : entryPrice * (1 + 1 / leverage);
   }
 
   private initializePerpsOrderBooksAndPositions() {
@@ -147,7 +160,7 @@ class PerpsExchangeStore {
 
       this.balanceStore.deductLocked(order.userId, quote, releasedMargin);
       this.balanceStore.credit(order.userId, quote, net);
-      if (!order.reduceOnly) {
+      if (!order.reduceOnly && !order.isLiquidation) {
         this.balanceStore.unlock(order.userId, quote, addedMargin);
       }
       writePosition(existingPos);
@@ -164,7 +177,7 @@ class PerpsExchangeStore {
 
       this.balanceStore.deductLocked(order.userId, quote, existingPos.margin);
       this.balanceStore.credit(order.userId, quote, net);
-      if (!order.reduceOnly) {
+      if (!order.reduceOnly && !order.isLiquidation) {
         this.balanceStore.unlock(order.userId, quote, addedMargin);
       }
 
@@ -192,7 +205,7 @@ class PerpsExchangeStore {
 
       // Release closing portion of the order's locked margin
       const closingPortionMargin = (priceForMargin * closingQty) / order.leverage;
-      if (!order.reduceOnly) {
+      if (!order.reduceOnly  && !order.isLiquidation) {
         this.balanceStore.unlock(order.userId, quote, closingPortionMargin);
       }
 
@@ -229,28 +242,160 @@ class PerpsExchangeStore {
     this.updatePositionFromFill(makerOrder, fill.price, fill.quantity);
   }
 
-  public checkAndLiquidate(market: string, markPrice: number) {
-    const toLiquidate: PerpsPosition[] = [];
+  // --------------------------------------------------------------------------
+  // updateMarkPrice — stores last mark price and triggers liquidation check.
+  // Called from engine/src/index.ts on every MARK_PRICE_STREAM message.
+  // --------------------------------------------------------------------------
+  
+  public updateMarkPrice(market: string, price: number): void {
+    this.lastMarkPrice.set(market, price);
+    this.checkAndLiquidate(market, price);
+  }
+  
+  // --------------------------------------------------------------------------
+  // checkAndLiquidate
+  //
+  // For each position whose liquidation price was crossed by markPrice, places
+  // a real market order through the orderbook (proper price discovery). Falls
+  // back to direct margin seizure when the book is empty.
+  //
+  // After each fill batch: routes surplus above bankruptcy price to the
+  // insurance fund; draws deficits from the insurance fund; triggers ADL stub
+  // when the fund is exhausted.
+  // --------------------------------------------------------------------------
+ 
+  public checkAndLiquidate(market: string, markPrice: number):void {
     const posMap = this.perpsPosition.get(market);
-    for (const pos of posMap!.values()) {
-      if (pos.side === "LONG") {
-        if (markPrice <= pos.liquidationPrice) toLiquidate.push(pos);
-      } else {
-        if (markPrice >= pos.liquidationPrice) toLiquidate.push(pos);
-      }
-    }
+    if (!posMap) return;
     const quote = market.split("_")[1]!;
+    const toLiquidate: PerpsPosition[] = [];
+    for (const pos of posMap.values()) {
+      if (pos.status !== "OPEN") continue;
+      const crosses =
+        pos.side === "LONG"
+          ? markPrice <= pos.liquidationPrice
+          : markPrice >= pos.liquidationPrice;
+      if (crosses) toLiquidate.push(pos);
+    }
     for (const pos of toLiquidate) {
-      pos.status = "LIQUIDATED";
-      pos.size = 0;
-      const available = this.balanceStore.getLocked(pos.userId).get(quote) ?? 0;
-      const toSeize = Math.min(pos.margin, available);
-      if (toSeize > 0) this.balanceStore.deductLocked(pos.userId, quote, toSeize);
-      pos.margin = 0;
-      posMap!.delete(pos.userId);
+            const { userId, side, size, entryPrice, leverage } = pos;
+      const bankruptcyPrice = this.computeBankruptcyPrice(side, entryPrice, leverage);
+
+      // Market order price: 0 for SELL (matches any bid) or MAX for BUY (matches any ask).
+      const liquidationSide: "buy" | "sell" = side === "LONG" ? "sell" : "buy";
+      const liquidationOrderPrice = side === "LONG" ? 0 : Number.MAX_SAFE_INTEGER;
+
+      let order: PerpsOrder;
+      try {
+        order = this.createPerpsOrder({
+          userId,
+          market,
+          side: liquidationSide,
+          orderType: "market",
+          price: liquidationOrderPrice,
+          quantity: size,
+          leverage,
+          isLiquidation: true,
+        }) as PerpsOrder;
+      } catch (err) {
+        console.error(`[liquidation] order failed for ${userId} ${market}:`, err);
+        this.directSeize(pos, posMap, quote);
+        continue;
+      }
+
+      if (order.filledQuantity === 0) {
+        // Empty book — fall back to direct margin seizure.
+        console.warn(`[liquidation] ${userId} ${market}: no liquidity, direct seizure`);
+        this.directSeize(pos, posMap, quote);
+        continue;
+      }
+
+      // -----------------------------------------------------------------------
+      // Insurance fund: route surplus / deficit from fills vs bankruptcy price.
+      // -----------------------------------------------------------------------
+      let totalSurplus = 0;
+      for (const fill of order.fills) {
+        // surplus > 0 → fill was better than bankruptcy (inflow to fund)
+        // surplus < 0 → fill was worse than bankruptcy (outflow from fund)
+        const surplusPerUnit =
+          side === "LONG" ? fill.price - bankruptcyPrice : bankruptcyPrice - fill.price;
+        totalSurplus += surplusPerUnit * fill.quantity;
+      }
+
+      if (totalSurplus > 0) {
+        // Fill happened at a better price than bankruptcy — surplus goes to insurance fund.
+        // updatePositionFromFill already credited the user with `net` which includes this surplus.
+        // We transfer it out of the user's available balance into the fund.
+        try {
+          this.balanceStore.lock(userId, quote, totalSurplus);
+          this.balanceStore.deductLocked(userId, quote, totalSurplus);
+          this.balanceStore.credit(INSURANCE_FUND_USER_ID, quote, totalSurplus);
+          writeInsuranceFundEvent(market, totalSurplus, "liquidation_surplus");
+          // Re-snapshot Alice's balance after surplus transfer
+          const bal = this.balanceStore.getBalance(userId);
+          const lck = this.balanceStore.getLocked(userId);
+          writeBalance(userId, quote, bal.get(quote) ?? 0, lck.get(quote) ?? 0);
+        } catch {
+          console.warn(`[liquidation] surplus routing failed for ${userId} — keeping in user balance`);
+        }
+      } else if (totalSurplus < 0) {
+        // Fill happened worse than bankruptcy — deficit absorbed by insurance fund.
+        const deficit = -totalSurplus;
+        const fundBal = this.balanceStore.getBalance(INSURANCE_FUND_USER_ID).get(quote) ?? 0;
+        const toDraw = Math.min(deficit, fundBal);
+
+        if (toDraw > 0) {
+          this.balanceStore.lock(INSURANCE_FUND_USER_ID, quote, toDraw);
+          this.balanceStore.deductLocked(INSURANCE_FUND_USER_ID, quote, toDraw);
+          this.balanceStore.credit(userId, quote, toDraw);
+          writeInsuranceFundEvent(market, -toDraw, "liquidation_deficit");
+          const bal = this.balanceStore.getBalance(userId);
+          const lck = this.balanceStore.getLocked(userId);
+          writeBalance(userId, quote, bal.get(quote) ?? 0, lck.get(quote) ?? 0);
+        }
+
+        if (toDraw < deficit) {
+          this.triggerADL(market, side === "LONG" ? "SHORT" : "LONG", deficit - toDraw);
+        }
+      }
+
+      // If only partially filled, seize remaining position margin directly.
+      if (pos.status === "OPEN") {
+        this.directSeize(pos, posMap, quote);
+      }
+
+      console.log(
+        `[liquidation] ${userId} ${market} liqPrice=${pos.liquidationPrice} markPrice=${markPrice}` +
+        ` fills=${order.fills.length} surplus=${totalSurplus.toFixed(4)}`,
+      );
     }
   }
+    private directSeize(
+    pos: PerpsPosition,
+    posMap: Map<string, PerpsPosition>,
+    quote: string,
+  ): void {
+    const lockedAmt = this.balanceStore.getLocked(pos.userId).get(quote) ?? 0;
+    const toSeize = Math.min(pos.margin, lockedAmt);
+    if (toSeize > 0) this.balanceStore.deductLocked(pos.userId, quote, toSeize);
+    pos.status = "LIQUIDATED";
+    pos.size = 0;
+    pos.margin = 0;
+    posMap.delete(pos.userId);
+    writePosition(pos);
+    const bal = this.balanceStore.getBalance(pos.userId);
+    const lck = this.balanceStore.getLocked(pos.userId);
+    writeBalance(pos.userId, quote, bal.get(quote) ?? 0, lck.get(quote) ?? 0);
+  }
 
+  // ADL stub — logs shortfall; full implementation deferred to a later phase.
+  private triggerADL(market: string, side: "LONG" | "SHORT", shortfall: number): void {
+    console.warn(
+      `[ADL] ${market} ${side} shortfall=${shortfall.toFixed(4)} USDT` +
+      ` — insurance fund exhausted; ADL stub (no positions deleveraged)`,
+    );
+    writeInsuranceFundEvent(market, -shortfall, "adl");
+  }
   // --------------------------------------------------------------------------
   // checksForCreateOrder
   // Fix 4 (reduce-only validation) + Fix 5 (max leverage).
@@ -298,8 +443,13 @@ class PerpsExchangeStore {
   // Fix 3: self-trade prevention.
   // --------------------------------------------------------------------------
   createPerpsOrder(input: CreateOrderInput): unknown {
-    this.checksForCreateOrder(input);
+    const isLiquidation = input.isLiquidation ?? false;
 
+    // Liquidation orders skip all pre-flight checks — position was already validated
+    // when it was opened, and the engine has authority to close it at any price.
+    if (!isLiquidation) {
+      this.checksForCreateOrder(input);
+    }
     const quote = input.market.split("_")[1]!;
     const ob = this.perpsOrderBooks.get(input.market) || { bids: [], asks: [] };
 
@@ -307,7 +457,9 @@ class PerpsExchangeStore {
     // Market SELL → lock margin at best bid (actual exposure), not input.price (=floor).
     // All other orders → lock at input.price (cap for buys, floor for limit sells).
     let lockedPricePerUnit: number;
-    if (input.reduceOnly) {
+    if(isLiquidation){
+      lockedPricePerUnit = 0;
+    }else if (input.reduceOnly) {
       lockedPricePerUnit = 0; // reduce-only locks no new margin
     } else if (input.orderType === "market" && input.side === "sell") {
       // Lock at best bid; if book empty → 0 so balance check passes and order cancels immediately
@@ -319,11 +471,11 @@ class PerpsExchangeStore {
       lockedPricePerUnit = input.price;
     }
 
-    const requiredMargin = input.reduceOnly
+    const requiredMargin = isLiquidation || input.reduceOnly
       ? 0
       : (lockedPricePerUnit * input.quantity) / input.leverage;
 
-    if (!input.reduceOnly) {
+    if (!isLiquidation && !input.reduceOnly) {
       const userCurrBal = this.balanceStore.getBalance(input.userId).get(quote);
       if (!userCurrBal || userCurrBal < requiredMargin) {
         throw new Error("not enough balance to place order");
@@ -345,9 +497,10 @@ class PerpsExchangeStore {
       avgPrice: 0,
       lockedPricePerUnit,
       reduceOnly: input.reduceOnly ?? false,
+      isLiquidation,
     };
 
-    if (!order.reduceOnly) {
+    if (!isLiquidation && !order.reduceOnly) {
       this.balanceStore.lock(input.userId, quote, requiredMargin);
     }
 
@@ -410,7 +563,7 @@ class PerpsExchangeStore {
         // delta = excess margin locked above actual fill cost.
         // Positive for: limit buys (fill < cap), market buys (fill << 999999), market sells (fill < bestBid).
         // Zero for: limit sells (fill >= limit → no excess to release).
-        if (!order.reduceOnly) {
+        if (!order.reduceOnly && !order.isLiquidation) {
           const takerDelta =
             ((order.lockedPricePerUnit - fillPrice) * fillQty) / order.leverage;
           if (takerDelta > 0) {
@@ -420,7 +573,7 @@ class PerpsExchangeStore {
 
         // Fix 2: also apply delta unlock to the MAKER.
         // Makers (limit buys) can have excess locked when fill < their limit price.
-        if (!bestOppositeOrder.reduceOnly) {
+        if (!bestOppositeOrder.reduceOnly && !bestOppositeOrder.isLiquidation) {
           const makerDelta =
             ((bestOppositeOrder.lockedPricePerUnit - fillPrice) * fillQty) /
             bestOppositeOrder.leverage;
@@ -446,7 +599,7 @@ class PerpsExchangeStore {
     } else if (order.filledQuantity > 0) {
       if (order.orderType === "market") {
         order.status = "PARTIALLY_CANCELLED";
-        const amountToUnlock = order.reduceOnly
+        const amountToUnlock = order.reduceOnly || order.isLiquidation
           ? 0
           : ((order.quantity - order.filledQuantity) * order.lockedPricePerUnit) /
             order.leverage;
@@ -472,7 +625,7 @@ class PerpsExchangeStore {
       } else {
         // Market order with 0 fills — cancel and unlock
         order.status = "CANCELLED";
-        if (!order.reduceOnly) {
+        if (!order.reduceOnly && !order.isLiquidation) {
           this.balanceStore.unlock(order.userId, quote, requiredMargin);
         }
       }
@@ -495,42 +648,110 @@ class PerpsExchangeStore {
     }
   }
 
-  cancelPerpsOrder(_market: string, orderId: string): PerpsOrder {
-    const order = this.perpsOrders.get(orderId);
-    if (!order) {
-      throw new Error("order not found!");
-    }
-    if (
-      order.status === "FILLED" ||
-      order.status === "CANCELLED" ||
-      order.status === "PARTIALLY_CANCELLED"
-    ) {
-      throw new Error(`order cannot be cancelled (status: ${order.status})`);
-    }
-    const side = order.side;
-    const ob = this.perpsOrderBooks.get(order.market);
-    const inOrderBookSideArray = side === "buy" ? ob?.bids : ob?.asks;
-    const index = inOrderBookSideArray?.findIndex((o) => o.orderId === orderId);
-    if (index === -1 || index === undefined) {
-      throw new Error("order not found in order book");
-    }
-    inOrderBookSideArray!.splice(index!, 1);
+cancelPerpsOrder(market: string, orderId: string, userId: string): PerpsOrder {
+  const order = this.perpsOrders.get(orderId);
 
-    if (order.filledQuantity === 0) {
-      order.status = "CANCELLED";
-    } else {
-      order.status = "PARTIALLY_CANCELLED";
-    }
-
-    // Unlock the unfilled portion's margin. Reduce-only orders locked nothing.
-    if (!order.reduceOnly) {
-      const unfilledQty = order.quantity - order.filledQuantity;
-      const unfilledMargin = (order.lockedPricePerUnit * unfilledQty) / order.leverage;
-      this.balanceStore.unlock(order.userId, order.market.split("_")[1]!, unfilledMargin);
-    }
-
-    writeOrder(order, "PERPS");
-    return order;
+  if (!order || order.market !== market || order.userId !== userId) {
+    throw new Error("order not found!");
   }
+
+  if (
+    order.status === "FILLED" ||
+    order.status === "CANCELLED" ||
+    order.status === "PARTIALLY_CANCELLED"
+  ) {
+    throw new Error(`order cannot be cancelled (status: ${order.status})`);
+  }
+
+  const side = order.side;
+  const ob = this.perpsOrderBooks.get(order.market);
+  const inOrderBookSideArray = side === "buy" ? ob?.bids : ob?.asks;
+  const index = inOrderBookSideArray?.findIndex((o) => o.orderId === orderId);
+
+  if (index === -1 || index === undefined) {
+    throw new Error("order not found in order book");
+  }
+
+  inOrderBookSideArray!.splice(index!, 1);
+
+  if (order.filledQuantity === 0) {
+    order.status = "CANCELLED";
+  } else {
+    order.status = "PARTIALLY_CANCELLED";
+  }
+
+  if (!order.reduceOnly) {
+    const unfilledQty = order.quantity - order.filledQuantity;
+    const unfilledMargin =
+      (order.lockedPricePerUnit * unfilledQty) / order.leverage;
+
+    this.balanceStore.unlock(
+      order.userId,
+      order.market.split("_")[1]!,
+      unfilledMargin,
+    );
+  }
+
+  writeOrder(order, "PERPS");
+
+  return order;
 }
-export const perpsExchangeStore = new PerpsExchangeStore(balanceStore);
+getPerpsOrder(orderId: string, userId: string): PerpsOrder {
+  const order = this.perpsOrders.get(orderId);
+
+  if (!order || order.userId !== userId) {
+    throw new Error("order not found!");
+  }
+
+  return order;
+}
+
+getDepth(market: string): PerpsOrderBook {
+  const orderBook = this.perpsOrderBooks.get(market);
+
+  if (!orderBook) {
+    throw new Error("invalid market");
+  }
+
+  return {
+    bids: [...orderBook.bids],
+    asks: [...orderBook.asks],
+  };
+}
+
+getUserBalance(userId: string) {
+  const balance = this.balanceStore.getBalance(userId);
+  const locked = this.balanceStore.getLocked(userId);
+
+  return {
+    balance: Object.fromEntries(balance),
+    locked: Object.fromEntries(locked),
+  };
+}
+
+getPosition(userId: string, market: string): PerpsPosition | null {
+  const positionMap = this.perpsPosition.get(market);
+
+  if (!positionMap) {
+    throw new Error("invalid market");
+  }
+
+  return positionMap.get(userId) ?? null;
+}
+
+getUserPosition(userId: string): PerpsPosition[] {
+  const positions: PerpsPosition[] = [];
+
+  for (const positionMap of this.perpsPosition.values()) {
+    const position = positionMap.get(userId);
+
+    if (position) {
+      positions.push(position);
+    }
+  }
+
+  return positions;
+}
+
+}
+export const perpsExchangeStore = new PerpsExchangeStore(balanceStore)

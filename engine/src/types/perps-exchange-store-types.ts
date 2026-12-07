@@ -16,6 +16,7 @@ export interface PerpsOrder {
   avgPrice: number;
   leverage: number;
   reduceOnly: boolean;
+  isLiquidation?: boolean;
 }
 
 export interface PerpsOrderBook {

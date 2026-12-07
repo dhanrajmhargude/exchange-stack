@@ -63,6 +63,12 @@ export interface FundingSettlementTrigger {
   market: string;
   timestamp: number;
 }
-
+export interface ADLEvent {
+  type: "adl";
+  userId: string;
+  market: string;
+  side: "long" | "short";
+  shortfall: number;
+}
 export type UserEvent   = FillEvent | OrderUpdateEvent | PositionUpdateEvent | LiquidationEvent;
 export type MarketEvent = OrderbookSnapshotEvent | MarkPriceEvent;
