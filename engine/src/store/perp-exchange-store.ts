@@ -533,3 +533,4 @@ class PerpsExchangeStore {
     return order;
   }
 }
+export const perpsExchangeStore = new PerpsExchangeStore(balanceStore);

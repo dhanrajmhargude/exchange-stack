@@ -9,7 +9,7 @@
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
-    "@types/bun": "latest",
+    "@types/bun": "^1.4.5",
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
     "prisma": "7.8.0"
@@ -26,8 +26,8 @@
     "ioredis": "^6.0.0",
     "jsonwebtoken": "^9.0.3",
     "pg": "^8.23.1",
+    "shared": "file:../shared",
     "uuid": "^14.0.3",
-    "zod": "^4.6.7",
-    "shared": "file:../shared"
+    "zod": "^4.6.7"
   }
 }
