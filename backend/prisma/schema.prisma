@@ -19,6 +19,7 @@ model User {
   orders    Order[]
   positions Position[]
   balances  Balance[]
+  fundingPayments FundingPayment[]
 }
 
 model Order {
@@ -100,4 +101,29 @@ model InsuranceFundEvent {
   createdAt DateTime @default(now())
 
   @@index([market, createdAt])
+}
+model FundingRate {
+  id         String           @id @default(uuid())
+  market     String
+  rate       Decimal          @db.Decimal(20, 10)
+  markPrice  Decimal          @db.Decimal(20, 8)
+  indexPrice Decimal          @db.Decimal(20, 8)
+  settledAt  DateTime         @default(now())
+  payments   FundingPayment[]
+
+  @@index([market, settledAt])
+}
+
+model FundingPayment {
+  id            String      @id @default(uuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id])
+  market        String
+  positionSide  String
+  amount        Decimal     @db.Decimal(20, 8)
+  fundingRateId String
+  fundingRate   FundingRate @relation(fields: [fundingRateId], references: [id])
+  settledAt     DateTime    @default(now())
+
+  @@index([userId, market])
 }

@@ -7,6 +7,7 @@ import { spotOrderRouter,perpsOrderRouter } from "./routes/order-routes.js";
 import { spotMarketRouter,perpsMarketRouter } from "./routes/market-router.js";
 import { spotUserRouter,perpsUserRouter } from "./routes/user-routes.js";
 import { addQueueProps } from "./middleware/spotOrPerps.js";
+import { perpsFundingRouter } from "./routes/funding-router.js";
 
 const app = express();
 const PORT  = Number(process.env.PORT) || 3000; // or 3000 if the Port is NaN Not a number
@@ -24,6 +25,7 @@ app.use("/spot", spotUserRouter);
 /// perps inside function not implmented
 app.use("/perps/order",perpsOrderRouter);
 app.use("/perps/depth", perpsMarketRouter);
+app.use("/perps/funding", perpsFundingRouter);
 app.use("/perps", perpsUserRouter);
 
 app.get("/db-check" , async (_req , res) => {
