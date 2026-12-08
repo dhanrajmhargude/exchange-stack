@@ -1,0 +1,23 @@
+{
+  "name": "poller",
+  "module": "index.ts",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "bun run --watch src/index.ts",
+    "start": "bun run src/index.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/pg": "^8.23.1"
+  },
+  "peerDependencies": {
+    "typescript": "^7"
+  },
+  "dependencies": {
+    "shared": "file:../shared",
+    "dotenv": "^18.0.10",
+    "ioredis": "^6.1.1",
+    "pg": "^8.23.1"
+  }
+}
