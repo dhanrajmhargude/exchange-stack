@@ -91,5 +91,5 @@ export interface FundingRateAnnouncementEvent {
   indexPrice: number;
   nextFundingAt: number;
 }
-export type UserEvent   = FillEvent | OrderUpdateEvent | PositionUpdateEvent | LiquidationEvent;
-export type MarketEvent = OrderbookSnapshotEvent | MarkPriceEvent;
+export type UserEvent   = FillEvent | OrderUpdateEvent | PositionUpdateEvent | LiquidationEvent | FundingPaymentEvent;
+export type MarketEvent = OrderbookSnapshotEvent | MarkPriceEvent| FundingRateAnnouncementEvent;
