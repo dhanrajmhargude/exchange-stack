@@ -6,12 +6,13 @@ import { perpsExchangeStore } from "../store/perp-exchange-store";
 import { WAL_STREAM } from "./writer";
 import { applyWalEntry } from "./apply";
 import type { WalEntry } from "shared";
+import { hydrateFromDB } from "../store/hydrator";
 
 export async function restoreFromSnapshotAndReplay(): Promise<void> {
   const snapshot = await readLatestEngineSnapshot();
 
   if (!snapshot) {
-    console.log("[replay] no snapshot found — starting with empty state");
+    await hydrateFromDB();
     return;
   }
 
